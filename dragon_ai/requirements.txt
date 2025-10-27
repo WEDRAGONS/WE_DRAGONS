@@ -4,3 +4,8 @@ pydantic
 pydantic-settings
 httpx
 python-dotenv
+tavily-python
+# Per inferenza locale del Cervello
+torch
+transformers
+accelerate

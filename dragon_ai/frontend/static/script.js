@@ -6,21 +6,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeSettingsBtn = document.getElementById('close-settings-btn');
     const settingsView = document.getElementById('settings-view');
     const settingsForm = document.getElementById('settings-form');
+    const brainModeSelect = document.getElementById('brain_mode');
+    const responseModeSelect = document.getElementById('response_mode');
 
-    const apiFields = ['chatgpt_api_key', 'claude_api_key', 'google_api_key', 'deepseek_api_key', 'deepseek_brain_api_key'];
+    const apiFields = ['chatgpt_api_key', 'claude_api_key', 'google_api_key', 'deepseek_api_key', 'deepseek_brain_api_key', 'tavily_api_key'];
+    const settingsFields = ['brain_mode', 'response_mode'];
 
     function loadSettings() {
         apiFields.forEach(id => {
             const savedKey = localStorage.getItem(id);
             if (savedKey) document.getElementById(id).value = savedKey;
         });
+        settingsFields.forEach(id => {
+            const savedValue = localStorage.getItem(id);
+            if (savedValue) document.getElementById(id).value = savedValue;
+        });
     }
 
     function getApiKeysFromStorage() {
         const keys = {};
-        apiFields.forEach(id => {
-            keys[id] = localStorage.getItem(id) || null;
-        });
+        apiFields.forEach(id => { keys[id] = localStorage.getItem(id) || null; });
         return keys;
     }
 
@@ -31,8 +36,10 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         apiFields.forEach(id => {
             const value = document.getElementById(id).value;
-            if (value) localStorage.setItem(id, value);
-            else localStorage.removeItem(id);
+            if (value) localStorage.setItem(id, value); else localStorage.removeItem(id);
+        });
+        settingsFields.forEach(id => {
+            localStorage.setItem(id, document.getElementById(id).value);
         });
         alert('Impostazioni salvate!');
         settingsView.classList.add('d-none');
@@ -49,11 +56,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const api_keys = getApiKeysFromStorage();
+            const payload = {
+                query: query,
+                api_keys: api_keys,
+                mode: localStorage.getItem('response_mode') || 'normal',
+                brain_mode: localStorage.getItem('brain_mode') || 'api'
+            };
 
             const response = await fetch('/api/query', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ query: query, api_keys: api_keys })
+                body: JSON.stringify(payload)
             });
 
             if (!response.ok) {
@@ -92,7 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const badge = document.createElement('span');
                 badge.className = 'badge bg-warning ms-2';
                 badge.textContent = 'Cervello Attivo';
-                badge.title = 'Risposta revisionata dal Cervello DeepSeek.';
+                badge.title = 'Risposta pianificata e revisionata dal Cervello.';
                 p.appendChild(badge);
             }
         }
