@@ -1,129 +1,65 @@
-import os
-import webbrowser
-import time
-import speech_recognition as sr
-import pyttsx3
-import requests
-from bs4 import BeautifulSoup
-from pytube import YouTube
-from twilio.rest import Client
+# We Dragons
 
-# Inizializzazione dell'assistente vocale
-recognizer = sr.Recognizer()
-engine = pyttsx3.init()
+Un assistente AI che parte da uno script vocale Python e diventa **DragonAI**: un'applicazione
+desktop Windows (.NET 8 / WPF) costruita attorno a un cervello sintetico unico — un'architettura
+cognitiva ispirata al cervello umano, che fonde i principi di tre sistemi reali del mondo
+dell'AI agentica: **Antigravity**, **Obsidian** e **Nexo Brain**.
 
-# Impostazioni per Twilio
-account_sid = 'your_account_sid'
-auth_token = 'your_auth_token'
-client = Client(account_sid, auth_token)
+## Struttura del repository
 
-# Funzione per far parlare l'assistente vocale
-def speak(text):
-    engine.say(text)
-    engine.runAndWait()
+```
+WE_DRAGONS/
+├── legacy/voice_assistant/   — il prototipo originale: assistente vocale Python (riconoscimento
+│                                vocale, apertura app/siti, ricerca web, YouTube, messaggi Twilio)
+└── DragonAI/                  — l'applicazione completa, .NET 8 / WPF, al cui centro c'è il cervello
+    └── Brain/                — il cervello: nucleo + le sue otto regioni cognitive (vedi sotto)
+```
 
-# Funzione per aprire un sito web
-def open_website(url):
-    webbrowser.open(url)
+## Il cervello
 
-# Funzione per aprire un'applicazione
-def open_application():
-    speak("Qual'è il nome dell'applicazione che desideri aprire?")
-    with sr.Microphone() as source:
-        print("Ascoltando...")
-        recognizer.adjust_for_ambient_noise(source)
-        audio = recognizer.listen(source)
+Tutto il progetto è collegato attraverso `DragonAI/Brain/`. Non è un singolo motore: è
+un'architettura cognitiva completa, organizzata come un cervello biologico — percezione,
+memoria, esecuzione, valori, autoregolazione — con tre pilastri al centro che danno al
+cervello le sue capacità più avanzate:
 
-    try:
-        print("Trasformazione del testo in corso...")
-        app_name = recognizer.recognize_google(audio, language='it-IT')
-        print("Nome dell'applicazione:", app_name)
-        speak(f"Sto aprendo {app_name}")
-        os.system(f"start {app_name}.exe")
-    except sr.UnknownValueError:
-        print("Non ho capito il nome dell'applicazione.")
-    except sr.RequestError as e:
-        print("Errore nella richiesta, controlla la connessione.")
+- **Antigravity** (`Brain/Antigravity/`) — sistema esecutivo/motorio. Agenti e sotto-agenti
+  dinamici, task schedulati in background, accesso a shell/strumenti/browser: il cervello
+  agisce davvero sul mondo (mouse, tastiera, file, codice), non solo ne parla.
+- **Obsidian** (`Brain/Obsidian/`) — corteccia associativa. Un vault locale di note in
+  markdown con collegamenti bidirezionali `[[wikilink]]`, backlink e tag — la stessa
+  filosofia dell'app Obsidian, qui scritta e letta dal cervello stesso, e apribile anche con
+  la vera app Obsidian perché il formato dei file è identico.
+- **Nexo Brain** (`Brain/Nexo/`) — sistema nervoso persistente. Memoria a lungo termine con
+  oblio naturale (curva di Ebbinghaus), guardia metacognitiva su ciò che diventa ricordo,
+  trust scoring, followup/reminder/diario, e una manciata di job di manutenzione in
+  background recovery-aware.
 
-# Funzione per chiudere un'applicazione
-def close_application(app_name):
-    os.system(f"taskkill /f /im {app_name}.exe")
+Questi tre pilastri sono coordinati dal **nucleo** (`Brain/DragonBrainOS.cs`,
+`Brain/GlobalWorkspace.cs`, `Brain/NeuralBus.cs`): un'implementazione semplificata della
+Global Workspace Theory, la teoria neuroscientifica dominante su come nasce l'attenzione
+cosciente — molte regioni specializzate competono, e il contenuto più saliente viene
+trasmesso a tutto il sistema.
 
-# Funzione per cercare online e ottenere il risultato più rilevante
-def search_online(query):
-    speak(f"Sto cercando online per te: {query}")
-    try:
-        url = f"https://www.google.com/search?q={query}"
-        headers = {'User-Agent': 'Mozilla/5.0'}
-        response = requests.get(url, headers=headers)
-        soup = BeautifulSoup(response.text, 'html.parser')
-        search_results = soup.find_all('div', class_='BNeawe')
-        speak(search_results[0].text)
-    except Exception as e:
-        print("Si è verificato un errore durante la ricerca online:", str(e))
-        speak("Mi dispiace, non sono riuscito a trovare informazioni online.")
+Le altre cinque regioni completano l'architettura:
 
-# Funzione per riprodurre una canzone da YouTube
-def play_youtube_video(query):
-    try:
-        speak(f"Sto cercando su YouTube: {query}")
-        video = YouTube(f"https://www.youtube.com/results?search_query={query}").streams.first()
-        speak("Sto avviando il video su YouTube.")
-        video.download(output_path=".", filename="video")
-        os.startfile("video.mp4")
-    except Exception as e:
-        print("Si è verificato un errore durante la riproduzione del video da YouTube:", str(e))
-        speak("Mi dispiace, non sono riuscito a riprodurre il video.")
+| Regione | Ruolo | Analogo biologico |
+|---|---|---|
+| `Brain/Executive/` | pianificazione, scomposizione obiettivi, ragionamento a rami | corteccia prefrontale |
+| `Brain/Perception/` | visione (statica/realtime/YOLO), classificazione dell'intento | corteccia sensoriale |
+| `Brain/Limbic/` | personalità, valori, guardia etica | sistema limbico |
+| `Brain/Metacognition/` | rilevamento allucinazioni, auto-guarigione, verifica incrociata, audit | auto-monitoraggio |
+| `Brain/Autonomic/` | circuit breaker, rate limiting, backup, recupero da crash, salute | tronco encefalico |
 
-# Funzione per inviare messaggi vocali
-def send_voice_message(phone_number, message):
-    call = client.calls.create(
-                        twiml=f'<Response><Say>{message}</Say></Response>',
-                        to=phone_number,
-                        from_='your_twilio_number'
-                    )
-    print(call.sid)
+Per i dettagli tecnici (classi, flusso dei dati, mappa completa delle regioni) vedi
+[`DragonAI/ARCHITECTURE.md`](DragonAI/ARCHITECTURE.md).
 
-# Ciclo di ascolto del comando vocale
-while True:
-    with sr.Microphone() as source:
-        print("Ascoltando...")
-        recognizer.adjust_for_ambient_noise(source)
-        audio = recognizer.listen(source)
+## Avvio
 
-    try:
-        print("Trasformazione del testo in corso...")
-        command = recognizer.recognize_google(audio, language='it-IT')
-        print("Comando rilevato:", command)
+`DragonAI` è un'app WPF .NET 8 per Windows:
 
-        if "dragons" in command:
-            speak("Si, come posso aiutarti?")
-            
-            # Analizza il comando per determinare l'azione da intraprendere
-            if "apri app" in command:
-                open_application()
-            elif "chiudi app" in command:
-                app_name = input("Inserisci il nome dell'applicazione: ")
-                close_application(app_name)
-            elif "apri sito" in command:
-                url = input("Inserisci l'URL del sito: ")
-                open_website(url)
-            elif "cerca online" in command:
-                query = command.replace("cerca online", "").strip()
-                search_online(query)
-            elif "riproduci musica" in command:
-                song_name = input("Inserisci il nome della canzone: ")
-                play_youtube_video(song_name)
-            elif "invia messaggio" in command:
-                speak("A chi vuoi inviare il messaggio?")
-                recipient = input("Inserisci il numero di telefono del destinatario: ")
-                speak("Qual è il messaggio che vuoi inviare?")
-                message = input("Inserisci il messaggio: ")
-                send_voice_message(recipient, message)
-            
-            # Aggiungi altri comandi qui
+1. Apri `DragonAI/DragonAI.csproj` con Visual Studio 2022 (workload ".NET desktop development").
+2. Al primo build NuGet ripristina automaticamente le dipendenze.
+3. F5.
 
-    except sr.UnknownValueError:
-        print("Non ho capito il comando, riprova.")
-    except sr.RequestError as e:
-        print("Errore nella richiesta, controlla la connessione.")
+Il prototipo Python in `legacy/voice_assistant/` gira separatamente con `python dragons_assistant.py`
+(richiede `speechrecognition`, `pyttsx3`, `requests`, `beautifulsoup4`, `pytube`, `twilio`).
