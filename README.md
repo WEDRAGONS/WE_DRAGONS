@@ -38,14 +38,19 @@ Questi tre pilastri sono coordinati dal **nucleo** (`Brain/DragonBrainOS.cs`,
 `Brain/GlobalWorkspace.cs`, `Brain/NeuralBus.cs`): un'implementazione semplificata della
 Global Workspace Theory, la teoria neuroscientifica dominante su come nasce l'attenzione
 cosciente — molte regioni specializzate competono, e il contenuto più saliente viene
-trasmesso a tutto il sistema.
+trasmesso a tutto il sistema. Il nucleo include anche una vera **rete neurale** (`Brain/Neural/`,
+935.744 parametri, percettrone multistrato con retropropagazione e apprendimento online) che
+fonde i segnali di tutte le regioni in un giudizio unico, e una **vista in tempo reale a due
+stadi** (`Brain/Perception/Vision/`): OpenCV per movimento/preprocessing a costo quasi nullo
+fotogramma per fotogramma, RF-DETR (fino al checkpoint 2XL Large) per il riconoscimento vero e
+proprio, invocato solo quando OpenCV dice che conviene.
 
 Le altre cinque regioni completano l'architettura:
 
 | Regione | Ruolo | Analogo biologico |
 |---|---|---|
 | `Brain/Executive/` | pianificazione, scomposizione obiettivi, ragionamento a rami | corteccia prefrontale |
-| `Brain/Perception/` | visione (statica/realtime/YOLO), classificazione dell'intento | corteccia sensoriale |
+| `Brain/Perception/` | vista OpenCV+RF-DETR (statica/realtime), classificazione dell'intento | corteccia sensoriale |
 | `Brain/Limbic/` | personalità, valori, guardia etica | sistema limbico |
 | `Brain/Metacognition/` | rilevamento allucinazioni, auto-guarigione, verifica incrociata, audit | auto-monitoraggio |
 | `Brain/Autonomic/` | circuit breaker, rate limiting, backup, recupero da crash, salute | tronco encefalico |

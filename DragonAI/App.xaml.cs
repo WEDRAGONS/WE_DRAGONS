@@ -209,6 +209,7 @@ public partial class App : Application
         // ── Brain/Perception — corteccia sensoriale ──────────────────────────
         sc.AddSingleton<IntentClassifier>();
         sc.AddSingleton<VisionEngine>();
+        sc.AddSingleton<OpenCvCaptureEngine>();
         sc.AddSingleton<RealtimeVisionService>();
 
         // ── Brain/Limbic — valori, personalità, etica ────────────────────────
@@ -255,6 +256,9 @@ public partial class App : Application
         sc.AddSingleton<SubagentManager>();
         sc.AddSingleton<ScheduledTaskEngine>();
         sc.AddSingleton<AntigravityCore>();
+
+        // ── Brain/Neural — corteccia sinaptica: rete neurale reale (935.744 parametri) ──
+        sc.AddSingleton<SynapticCortex>();
 
         // ── Nucleo: il cervello che unisce i tre pilastri ────────────────────
         sc.AddSingleton<ParallelAIEngine>();

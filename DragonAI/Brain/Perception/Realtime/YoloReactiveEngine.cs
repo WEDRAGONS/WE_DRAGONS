@@ -91,13 +91,15 @@ public sealed class YoloReactiveEngine : IDisposable
             long t0 = sw.ElapsedMilliseconds;
             try
             {
-                // 1) PERCEZIONE: YOLO rileva gli oggetti nel fotogramma corrente
+                // 1) PERCEZIONE: OpenCV decide se la scena è cambiata, RF-DETR riconosce gli oggetti
+                //    (motion gating: su scena statica riusa l'ultima rilevazione, vedi FastVisionService)
                 var detections = _fast.SnapshotElements();
 
                 // 2) TRACKING: identità stabile + velocità
                 var tracked = _tracker.Update(detections);
                 Stats.TrackedNow = tracked.Count(o => o.Confirmed);
                 World.Update(tracked); // aggiorna lo stato del mondo ad ogni fotogramma
+                World.UpdateRawMotion(_fast.LastMotion, _fast.LastOpticalFlow); // consapevolezza di movimento grezza, fra una rilevazione e l'altra
 
                 // 3) REAZIONE: la policy a priorità più alta che scatta vince
                 ReactionAction? action = null;

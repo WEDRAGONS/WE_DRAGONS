@@ -43,3 +43,4 @@ global using DragonAI.Brain.Limbic;
 global using DragonAI.Brain.Metacognition;
 global using DragonAI.Brain.Metacognition.Verification;
 global using DragonAI.Brain.Autonomic;
+global using DragonAI.Brain.Neural;

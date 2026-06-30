@@ -11,7 +11,7 @@
     <AssemblyName>DragonAI</AssemblyName>
     <RootNamespace>DragonAI</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <DefineConstants>$(DefineConstants);RFDETR</DefineConstants>
+    <DefineConstants>$(DefineConstants);RFDETR;OPENCV</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.8" />
@@ -30,5 +30,9 @@
     <PackageReference Include="Serilog" Version="4.0.1" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="5.0.0" />
+    <!-- OpenCV: occhi grezzi (cattura/preprocessing/motion) davanti a RF-DETR (riconoscimento). -->
+    <PackageReference Include="OpenCvSharp4" Version="4.10.0.20241108" />
+    <PackageReference Include="OpenCvSharp4.Extensions" Version="4.10.0.20241108" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.10.0.20241108" />
   </ItemGroup>
 </Project>

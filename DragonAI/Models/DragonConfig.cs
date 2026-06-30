@@ -182,4 +182,17 @@ public record DragonConfig
 
     // Global Workspace — broadcast di attenzione/coscienza fra le regioni del cervello
     public bool EnableGlobalWorkspace { get; set; } = true;
+
+    // === VISTA OPENCV + RF-DETR (occhi grezzi + riconoscimento) ===
+    public bool EnableOpenCvVision { get; set; } = true;
+    public double OpenCvMotionThreshold { get; set; } = 0.015;   // frazione di pixel cambiati per considerare "movimento" (0..1)
+    public bool OpenCvSkipStaticFrames { get; set; } = true;     // salta RF-DETR (costoso) quando OpenCV non rileva movimento
+    public int OpenCvForceDetectEveryNFrames { get; set; } = 45; // ri-rileva comunque ogni N fotogrammi anche senza movimento
+    public bool OpenCvEnhanceContrast { get; set; } = true;      // CLAHE + denoise prima di passare il frame a RF-DETR
+    public double OpenCvOpticalFlowMinMagnitude { get; set; } = 2.0; // px/frame minimi per considerare significativo il flusso ottico
+
+    // === CORTECCIA SINAPTICA — rete neurale reale che fonde i segnali del cervello ===
+    public bool EnableSynapticCortex { get; set; } = true;
+    public double SynapticLearningRate { get; set; } = 0.01;
+    public string SynapticWeightsPath { get; set; } = "";
 }

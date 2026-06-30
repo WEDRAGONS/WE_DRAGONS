@@ -10,7 +10,7 @@ public class MetaLearningEngine
     private readonly LoggingService _log;
     private readonly TelemetryService? _tel;
     private readonly ContextualBandit? _bandit;
-    private readonly List<LearningEpisode> _episodes = new();
+    private readonly List<MetaLearningEpisode> _episodes = new();
     private readonly object _lock = new();
     private int _totalEpochs;
 
@@ -25,7 +25,7 @@ public class MetaLearningEngine
     {
         if (!_cfg.EnableMetaLearning) return;
 
-        var episode = new LearningEpisode
+        var episode = new MetaLearningEpisode
         {
             Task = task,
             Strategy = strategy,
@@ -55,7 +55,7 @@ public class MetaLearningEngine
         Interlocked.Increment(ref _totalEpochs);
         _log.Info($"[MetaLearning] Epoch {_totalEpochs} avviata");
 
-        List<LearningEpisode> episodes;
+        List<MetaLearningEpisode> episodes;
         lock (_lock) episodes = _episodes.ToList();
 
         if (episodes.Count < 10) return new MetaLearningReport { IsSkipped = true, Reason = "Dati insufficienti" };
@@ -113,7 +113,7 @@ public class MetaLearningEngine
         return Math.Clamp(successReward + qualityReward - latencyPenalty, 0.0, 1.0);
     }
 
-    public List<LearningEpisode> GetRecentEpisodes(int count = 50)
+    public List<MetaLearningEpisode> GetRecentEpisodes(int count = 50)
     {
         lock (_lock) return _episodes.TakeLast(count).ToList();
     }
@@ -122,7 +122,7 @@ public class MetaLearningEngine
     public int TotalEpisodes { get { lock (_lock) return _episodes.Count; } }
 }
 
-public class LearningEpisode
+public class MetaLearningEpisode
 {
     public string Task { get; set; } = "";
     public string Strategy { get; set; } = "";

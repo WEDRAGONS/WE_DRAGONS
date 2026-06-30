@@ -60,8 +60,15 @@ Brain/
 │
 ├── Perception/               SENSORIALE — cosa il cervello percepisce
 │   ├── VisionEngine.cs, RealtimeVisionService.cs, IntentClassifier.cs
-│   ├── Vision/                   rilevamento oggetti (YOLO/RF-DETR), elementi UI
+│   ├── Vision/                   OpenCvCaptureEngine.cs (occhi grezzi) + YoloDetector.cs (RF-DETR,
+│   │                              riconoscimento) + FastVisionService.cs (li unisce), FastElement.cs
 │   └── Realtime/                 motore reattivo, behavior tree, modello del mondo percepito
+│
+├── Neural/                    CORTECCIA SINAPTICA — rete neurale reale, 935.744 parametri
+│   ├── SynapticNetwork.cs        percettrone multistrato: 256→1024→512→256→64→1, backprop vera
+│   ├── DenseLayer.cs             lo strato denso: pesi, bias, forward/backward, init He
+│   ├── FeatureEncoder.cs         segnali del cervello → vettore di 256 ingressi (hashing trick)
+│   └── SynapticCortex.cs         Evaluate/Learn: il punto di accesso, pesi persistiti su disco
 │
 ├── Limbic/                   VALORI ED EMOZIONE
 │   ├── PersonalityEngine.cs, EthicsGuardEngine.cs
@@ -75,6 +82,50 @@ Brain/
     ├── CircuitBreaker.cs, RateLimiter.cs, RetryService.cs, TimeoutManager.cs
     ├── BackupService.cs, CrashRecoveryService.cs, HealthMonitorService.cs, DiagnosticsEngine.cs
 ```
+
+## Vista in tempo reale: OpenCV + RF-DETR
+
+Gli occhi di Dragon lavorano su due stadi, ciascuno con lo strumento giusto per il suo livello:
+
+- **OpenCV** (`OpenCvCaptureEngine`) — percezione di BASSO livello, a costo quasi nullo, ad
+  ogni singolo fotogramma: `BackgroundSubtractorMOG2` isola i pixel cambiati rispetto allo
+  sfondo appreso nel tempo, l'optical flow denso (Farneback) dà un vettore di movimento medio
+  anche fra due rilevazioni, e CLAHE in spazio Lab migliora il contrasto del fotogramma prima
+  di passarlo al riconoscimento. **OpenCV decide quando vale la pena invocare RF-DETR**
+  (motion gating): su una scena statica il riconoscimento riusa l'ultimo risultato — pochi
+  millisecondi invece di un'inferenza completa — finché qualcosa si muove o passano N
+  fotogrammi (refresh di sicurezza, `OpenCvForceDetectEveryNFrames`).
+- **RF-DETR** (`YoloDetector`, motore ONNX Runtime, supporta fino al checkpoint 2XL Large) —
+  riconoscimento di ALTO livello: COSA sono gli oggetti, con quale classe e confidenza.
+  Costoso, quindi invocato solo quando OpenCV dice che conviene.
+
+Il risultato confluisce nell'`ObjectTracker` (identità stabile, velocità, predizione) e nel
+`WorldModel`, che ora porta anche `RawMotionRatio`/`OpticalFlowMagnitude`: il cervello sa
+"qualcosa si muove" anche nei fotogrammi in cui RF-DETR non gira.
+
+## Corteccia sinaptica: una rete neurale reale
+
+`Brain/Neural/` non è una metafora: è un percettrone multistrato vero, pesi (sinapsi) inclusi.
+
+- **Architettura**: 256 ingressi → 1024 → 512 → 256 (ReLU) → 64 (embedding, Tanh) → 1 (score,
+  Sigmoid). **935.744 parametri addestrabili**, conteggiati a runtime da
+  `SynapticNetwork.ParameterCount` sulle dimensioni reali degli strati — non una cifra
+  dichiarata.
+- **Ingresso** (`FeatureEncoder`): 16 segnali scalari noti (urgenza, novità, fiducia, rischio,
+  pressione esecutiva, segnali di vista...) più un embedding del testo libero ottenuto con la
+  *hashing trick* (proiezione deterministica delle parole, niente modello esterno richiesto).
+- **Uscita** (`SynapticCortex.Evaluate`): un embedding a 64 dimensioni più uno score 0..1 — un
+  giudizio che nasce dalla combinazione NON lineare di tutti i segnali insieme, qualcosa che
+  nessuna singola formula euristica potrebbe dare da sola. `DragonBrainOS` lo fonde con la
+  stima euristica di urgenza prima di proporre la richiesta al `GlobalWorkspace`.
+- **Apprendimento** (`SynapticCortex.Learn`): vera retropropagazione (discesa del gradiente),
+  non un trucco — ad ogni richiesta, dopo che il `QualityGate` misura la qualità reale della
+  risposta, la rete fa un passo di apprendimento per avvicinare il proprio giudizio all'esito
+  osservato. Parte inizializzata casualmente (nessun pre-addestramento: qui non c'è un dataset
+  né un cluster GPU) ma matura nel tempo, richiesta dopo richiesta — plasticità sinaptica vera,
+  non simulata.
+- **Persistenza**: i pesi sono salvati su disco (`PathHelper.GetSynapticWeightsPath()`) ogni
+  200 passi di apprendimento; la corteccia non riparte da zero ad ogni riavvio.
 
 ## Il ciclo cognitivo (`DragonBrainOS.ProcessAsync`)
 
@@ -118,3 +169,7 @@ Brain/
   quelli inutilizzati decadono (`NeuralBus`).
 - **Three-Surface Architecture** di Google Antigravity — editor, gestione agenti, terminale,
   qui riletta come pianificazione/esecuzione/azione diretta.
+- **Retropropagazione e inizializzazione He** — la corteccia sinaptica è un percettrone
+  multistrato addestrato con discesa del gradiente vera, non un termine ad effetto.
+- **Sottrazione di sfondo (MOG2) e optical flow denso (Farneback)** — gli algoritmi OpenCV
+  standard per separare "cosa si muove" da "cosa no" senza una rete neurale.

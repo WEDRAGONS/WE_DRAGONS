@@ -24,10 +24,11 @@ public class RealtimeVisionService
     public int IntervalMs { get; set; } = 33; // ~30 fps di cattura (1000/30)
     public bool IsRunning => _running;
 
-    public RealtimeVisionService(VisionEngine vision, ParallelAIEngine ai, LoggingService log, DragonConfig cfg)
+    public RealtimeVisionService(VisionEngine vision, ParallelAIEngine ai, LoggingService log, DragonConfig cfg,
+        OpenCvCaptureEngine? cv = null)
     {
         _vision = vision; _ai = ai; _log = log; _cfg = cfg;
-        _fast = new FastVisionService(cfg, log); // vista veloce ibrida (UIA + OCR + template)
+        _fast = new FastVisionService(cfg, log, cv ?? new OpenCvCaptureEngine(cfg, log)); // vista veloce: OpenCV (movimento/preprocessing) + RF-DETR (riconoscimento)
     }
 
     public Task EnsureRunningAsync(CancellationToken ct = default)

@@ -29,8 +29,25 @@ public sealed class WorldModel
     public int MaxEvents { get; set; } = 300;
     public double FastMotionThreshold { get; set; } = 400; // px/s
 
+    // Consapevolezza di movimento "grezza" (OpenCV), aggiornata anche fra due rilevazioni
+    // RF-DETR: il cervello sa che "qualcosa si muove" prima ancora di sapere cosa sia.
+    public double RawMotionRatio { get; private set; }
+    public double OpticalFlowMagnitude { get; private set; }
+    public bool RawMotionActive { get; private set; }
+
     public DateTime LastUpdate { get { lock (_gate) return _lastUpdate; } }
     public int ObjectCount { get { lock (_gate) return _objects.Count(o => o.Confirmed); } }
+
+    // Aggiornato ad ogni fotogramma dal motore reattivo con i segnali grezzi di OpenCV,
+    // indipendentemente da quando gira l'ultima rilevazione RF-DETR (motion gating).
+    public void UpdateRawMotion(MotionReport? motion, OpticalFlowReport? flow)
+    {
+        lock (_gate)
+        {
+            if (motion != null) { RawMotionRatio = motion.MotionRatio; RawMotionActive = motion.HasMotion; }
+            if (flow != null) OpticalFlowMagnitude = flow.AverageMagnitude;
+        }
+    }
 
     // Aggiornato ad ogni fotogramma dal motore reattivo.
     public void Update(IReadOnlyList<TrackedObject> objects)
@@ -113,6 +130,7 @@ public sealed class WorldModel
             sb.AppendLine($"Scena: {string.Join(", ", byLabel)}.");
             var ev = _events.AsEnumerable().Reverse().Take(5).ToList();
             if (ev.Count > 0) sb.AppendLine("Eventi recenti: " + string.Join("; ", ev.Select(e => $"{e.Kind} {e.Label}")));
+            if (RawMotionActive) sb.AppendLine($"Movimento grezzo (OpenCV): {RawMotionRatio:P1} dello schermo cambiato, flusso ottico {OpticalFlowMagnitude:F1}px/frame.");
             return sb.ToString();
         }
     }

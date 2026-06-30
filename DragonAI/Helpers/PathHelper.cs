@@ -43,6 +43,9 @@ public static class PathHelper
     // ── Brain/Antigravity — subagent, task schedulati, trascrizioni di esecuzione ──
     public static string GetAntigravityDataDir() => GetAppDataPath("Antigravity");
 
+    // ── Corteccia sinaptica — pesi della rete neurale persistiti fra le sessioni ──
+    public static string GetSynapticWeightsPath() => GetAppDataPath("Neural/synaptic_weights.bin");
+
     public static string SanitizeFileName(string name)
         => string.Join("_", name.Split(Path.GetInvalidFileNameChars())).Trim('_', ' ');
 

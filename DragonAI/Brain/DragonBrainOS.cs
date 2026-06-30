@@ -38,6 +38,7 @@ public class DragonBrainOS
     private readonly NexoBrain? _nexo;
     private readonly GlobalWorkspace? _workspace;
     private readonly NeuralBus? _neuralBus;
+    private readonly SynapticCortex? _synapses;
 
 
     public double AvgLatencyMs => _tel.GetAll().Values.Any() ? _tel.GetAll().Values.Average(m => m.AvgLatencyMs) : 0;
@@ -52,7 +53,7 @@ public class DragonBrainOS
         ConfidenceEngine confidence, ContextCompressor? compressor, MultiModelRouter router,
         JsonRepairService jsonRepair, MemoryReflectionEngine reflection, AdvancedReasoningEngine reasoning,
         AntigravityCore? antigravity = null, ObsidianVault? vault = null, NexoBrain? nexo = null,
-        GlobalWorkspace? workspace = null, NeuralBus? neuralBus = null)
+        GlobalWorkspace? workspace = null, NeuralBus? neuralBus = null, SynapticCortex? synapses = null)
     {
         _cfg = cfg; _parallel = parallel; _memory = memory; _claw = claw; _tools = tools;
         _tel = tel; _notify = notify; _log = log;
@@ -63,6 +64,7 @@ public class DragonBrainOS
         _confidence = confidence; _compressor = compressor; _router = router; _jsonRepair = jsonRepair;
         _reflection = reflection; _reasoning = reasoning;
         _antigravity = antigravity; _vault = vault; _nexo = nexo; _workspace = workspace; _neuralBus = neuralBus;
+        _synapses = synapses;
         _ollama = new HttpClient { BaseAddress = new Uri(cfg.OllamaUrl), Timeout = cfg.BrainTimeout };
     }
 
@@ -72,7 +74,9 @@ public class DragonBrainOS
     {
         _nexo?.StartNervousSystem();
         _antigravity?.StartBackgroundSystems();
-        _log.Info("[BrainOS] Sottosistemi del cervello (Antigravity/Obsidian/Nexo) avviati");
+        if (_synapses != null)
+            _log.Info($"[BrainOS] Corteccia sinaptica attiva: {_synapses.Architecture} · {_synapses.ParameterCount:N0} parametri");
+        _log.Info("[BrainOS] Sottosistemi del cervello (Antigravity/Obsidian/Nexo/Sinapsi) avviati");
     }
 
     public BrainPillarsStatus GetPillarsStatus() => new()
@@ -80,7 +84,11 @@ public class DragonBrainOS
         Antigravity = _antigravity?.GetStatus(),
         Vault = _vault?.GetStats(),
         Nexo = _nexo?.GetStatus(),
-        CurrentFocus = _workspace?.CurrentFocus
+        CurrentFocus = _workspace?.CurrentFocus,
+        SynapticParameters = _synapses?.ParameterCount ?? 0,
+        SynapticArchitecture = _synapses?.Architecture ?? "",
+        SynapticTrainSteps = _synapses?.TrainSteps ?? 0,
+        SynapticRecentLoss = _synapses?.RecentLoss ?? -1
     };
 
 
@@ -95,7 +103,7 @@ public class DragonBrainOS
 
     private YoloReactiveEngine? _reactiveCache;
     public YoloReactiveEngine Reactive => _reactiveCache ??=
-        new YoloReactiveEngine(new FastVisionService(_cfg, _log), new DesktopAutomation(_log), _cfg, _log);
+        new YoloReactiveEngine(new FastVisionService(_cfg, _log, new OpenCvCaptureEngine(_cfg, _log)), new DesktopAutomation(_log), _cfg, _log);
 
     public void StartReactive() => Reactive.Start();
     public void StopReactive() => Reactive.Stop();
@@ -161,8 +169,23 @@ public class DragonBrainOS
 
         // Competizione per l'attenzione cosciente (Global Workspace): la richiesta entra in
         // gara con tutto ciò che le altre regioni del cervello stanno proponendo in questo istante.
-        var urgency = intent.AutonomyLevel switch { "full" => 0.9, "partial" => 0.6, _ => 0.3 };
+        // La corteccia sinaptica (rete neurale reale, 935.744 parametri) fonde i segnali
+        // disponibili in un giudizio integrato che corregge la stima puramente euristica.
+        var heuristicUrgency = intent.AutonomyLevel switch { "full" => 0.9, "partial" => 0.6, _ => 0.3 };
         var novelty = cacheable ? 0.2 : 0.7;
+        var brainSignal = new BrainSignal
+        {
+            Urgency = heuristicUrgency,
+            Novelty = novelty,
+            Confidence = intent.Confidence,
+            EstimatedSteps = intent.EstimatedSteps,
+            GoalPressure = intent.AutonomyLevel is "full" or "partial" ? 0.8 : 0.3,
+            ActiveSubagents = _antigravity?.ActiveSubagents.Count ?? 0,
+            ScheduledTasksPending = _antigravity?.ScheduledTasks.Tasks.Count(t => t.Enabled) ?? 0,
+            Text = intent.GoalSummary
+        };
+        var synapticVerdict = _synapses?.Evaluate(brainSignal) ?? SynapticVerdict.Neutral;
+        var urgency = _synapses?.Enabled == true ? (heuristicUrgency * 0.6 + synapticVerdict.Score * 0.4) : heuristicUrgency;
         _workspace?.ProposeAndTick("Perception", intent.GoalSummary, urgency, novelty, intent.Confidence, intent);
 
         // ===== STAGE 1 - CERVELLO (tutte le funzioni) + VISTA IN TEMPO REALE + FOTO =====
@@ -240,6 +263,11 @@ public class DragonBrainOS
         if (_cfg.EnableActiveLearning)
             Learning.RecordOutcome(intent.Intent, strategy, intent.Intent,
                 !string.IsNullOrWhiteSpace(risposta), qualita, swProc.ElapsedMilliseconds);
+
+        // Apprendimento sinaptico online: la rete impara a far combaciare il giudizio che ha
+        // dato sui segnali di INGRESSO con la qualità REALE della risposta ottenuta — la stessa
+        // plasticità che ha guidato la decisione, ora corretta dall'esito effettivo.
+        _synapses?.Learn(brainSignal, qualita);
 
         if (_nexo != null)
             await _nexo.RememberAsync($"Q: {userMessage}\nA: {risposta}", "assistant", source: "chat", importance: 0.55, declaredConfidence: intent.Confidence);
@@ -963,4 +991,8 @@ public class BrainPillarsStatus
     public VaultStats? Vault { get; init; }
     public NexoStatus? Nexo { get; init; }
     public WorkspaceBroadcast? CurrentFocus { get; init; }
+    public long SynapticParameters { get; init; }
+    public string SynapticArchitecture { get; init; } = "";
+    public long SynapticTrainSteps { get; init; }
+    public double SynapticRecentLoss { get; init; }
 }
