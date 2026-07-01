@@ -3,6 +3,64 @@
 Questo documento descrive `Brain/`, il nucleo cognitivo che collega l'intera applicazione.
 Non è un changelog: descrive l'architettura così com'è.
 
+## Il Cervello Cognitivo Unificato — l'unico centro dell'ecosistema
+
+`Brain/Unified/UnifiedCognitiveBrain.cs` è il centro assoluto dell'intero ecosistema DragonAI
+e l'**unico centro decisionale** del progetto. Il Cervello pensa, comprende, apprende, analizza,
+osserva, ragiona, simula, pianifica, genera strategie, prende decisioni, assegna le priorità:
+ogni modulo, agente, servizio, pipeline, memoria, sistema di visione, rete neurale, motore di
+ragionamento, automazione, interfaccia e risorsa hardware è direttamente collegato al Cervello
+e opera sotto il suo controllo.
+
+**Dragon Orchestrator non è il centro dell'architettura né il controllore del progetto: è il
+sistema nervoso del Cervello**, completamente integrato ad esso. Come il sistema nervoso umano
+trasporta informazioni fra il cervello e il resto del corpo senza prendere decisioni autonome,
+`DragonOrchestrator`:
+
+- **trasmette** — via afferente: ogni stimolo (messaggi, eventi, segnali dei sensori) sale al Cervello;
+- **sincronizza** — il battito di supervisione attraversa tutto il corpo (`SynchronizeAsync`)
+  e riporta al Cervello lo stato reale di ogni componente;
+- **distribuisce** — via efferente: le direttive generate dal Cervello (`BrainDirective`)
+  raggiungono gli effettori (OpenClaw, Antigravity, autonomia 360, shell, codice, visione);
+- **esegue** — ogni direttiva, riportando l'esito al Cervello, che valuta e decide se
+  proseguire l'escalation. Mai il contrario.
+
+L'unico automatismo locale del sistema nervoso è il gate di attivazione per parola chiave:
+un arco riflesso spinale, non una decisione cognitiva.
+
+Il Cervello mantiene inoltre, in tempo reale, una rappresentazione completa e costantemente
+aggiornata dell'intero ecosistema (`Brain/Unified/EcosystemMap.cs`): all'avvio **ogni**
+componente registrato nel progetto viene collegato alla mappa con una sonda che ne legge lo
+stato reale; la supervisione continua (`SupervisionTickAsync`) individua anomalie, prevede
+criticità dalle tendenze (memoria, latenza), ottimizza autonomamente i processi (cache,
+memoria gestita, auto-riparazione) e adatta dinamicamente il comportamento della piattaforma
+(es. sospende il Tree-of-Thought quando la latenza degenera, accende la verifica incrociata
+quando la qualità misurata scende) — ogni adattamento è tracciato e reversibile.
+
+```
+                    ┌──────────────────────────────────────┐
+                    │   CERVELLO COGNITIVO UNIFICATO       │
+                    │   (UnifiedCognitiveBrain)            │
+                    │  pensa · comprende · apprende ·      │
+                    │  ragiona · pianifica · decide ·      │
+                    │  assegna priorità · governa          │
+                    └───────────────┬──────────────────────┘
+                     stimoli ▲      │ direttive (BrainDirective)
+                 (afferente) │      ▼ (efferente)
+                    ┌──────────────────────────────────────┐
+                    │   SISTEMA NERVOSO                    │
+                    │   (DragonOrchestrator)               │
+                    │  trasmette · sincronizza ·           │
+                    │  distribuisce · esegue               │
+                    └───────────────┬──────────────────────┘
+                                    │
+      ┌──────────┬──────────┬──────┴────┬───────────┬────────────┐
+      ▼          ▼          ▼           ▼           ▼            ▼
+  Antigravity  Obsidian   Nexo     Perception   Neural/     UI · hardware
+  (esecuzione) (vault)  (memoria)  (visione)  Metacognition  · servizi
+      └─────────── ogni componente è nodo dell'EcosystemMap ───────────┘
+```
+
 ## Principio organizzativo — fusione, non integrazione
 
 `Brain/` è organizzato come un cervello biologico: regioni specializzate, ciascuna con una
@@ -24,8 +82,16 @@ solo grafo unificato — mai tre ricerche separate presentate una dopo l'altra.
 
 ```
 Brain/
-├── DragonBrainOS.cs        nucleo: orchestratore principale (ProcessAsync = il ciclo cognitivo)
-├── DragonOrchestrator.cs   pipeline "tutto automatico": gate di attivazione → intent → azione
+├── Unified/                 IL CERVELLO COGNITIVO UNIFICATO — il centro assoluto
+│   ├── UnifiedCognitiveBrain.cs  l'unico centro decisionale: decide, pianifica, supervisiona,
+│   │                              ottimizza e adatta l'intero ecosistema in tempo reale
+│   ├── EcosystemMap.cs           la mappa del corpo: ogni componente, con sonda di stato viva
+│   └── BrainDirective.cs         il linguaggio Cervello ⇄ sistema nervoso (stimoli, direttive,
+│                                  decisioni, esiti)
+├── DragonBrainOS.cs        motore cognitivo profondo del Cervello (ciclo in fasi granulari:
+│                            BeginCognition → Understand → ComposeAnswer → Consolidate)
+├── DragonOrchestrator.cs   IL SISTEMA NERVOSO: trasmette gli stimoli al Cervello, distribuisce
+│                            ed esegue le sue direttive, sincronizza l'ecosistema. Non decide.
 ├── GlobalWorkspace.cs      Global Workspace Theory: competizione/broadcast dell'attenzione
 ├── NeuralBus.cs            bus di eventi con rinforzo sinaptico (plasticità hebbiana)
 ├── MultiModelRouter.cs     instrada ogni richiesta al modello/IA più adatto
@@ -129,8 +195,8 @@ file `.md`) — è la vista unificata su quei dati, non un archivio in più.
   parte dai nodi che la query tocca direttamente e si diffonde ai vicini attraverso le sinapsi,
   attenuata ad ogni passo. Il risultato è un solo elenco ordinato per attivazione, con la prova
   esplicita — nodo per nodo — di cosa ha portato a quella risposta (`ConnectomeAssociation.Explain()`).
-  `DragonBrainOS.BuildContextAsync` e `DragonOrchestrator.ChatAsync` fanno UN solo attraversamento,
-  non tre ricerche separate presentate una dopo l'altra.
+  `DragonBrainOS.BuildContextAsync` (la fase di contesto del ciclo cognitivo unificato) fa UN
+  solo attraversamento, non tre ricerche separate presentate una dopo l'altra.
 - **Rinforzo hebbiano** (`Reinforce`): dopo che il `QualityGate` misura la qualità reale della
   risposta, le sinapsi fra i nodi che hanno contribuito si rafforzano se la risposta era buona,
   si indeboliscono se scarsa — la stessa plasticità già usata da `NeuralBus` e `SynapticNetwork`,
@@ -148,8 +214,8 @@ strategia migliore osservata, e — collegata alla corteccia sinaptica e al Conn
 i loro parametri e la loro topologia. `ExplainAsync(query)` risponde in linguaggio chiaro a
 cosa so, cosa non so, cosa sto facendo e perché, ancorando la risposta a nodi specifici del
 Connettoma quando è passata una query. `ShouldFlagUncertainty` è il verdetto rapido usato in
-linea da `DragonOrchestrator` per dichiarare l'incertezza invece di presentare una risposta
-come certa quando non lo è.
+linea dal ciclo cognitivo (`DragonBrainOS.ComposeAnswerAsync`) per dichiarare l'incertezza
+invece di presentare una risposta come certa quando non lo è.
 
 ## Corteccia sinaptica: una rete neurale reale
 
@@ -175,39 +241,62 @@ come certa quando non lo è.
 - **Persistenza**: i pesi sono salvati su disco (`PathHelper.GetSynapticWeightsPath()`) ogni
   200 passi di apprendimento; la corteccia non riparte da zero ad ogni riavvio.
 
-## Il ciclo cognitivo (`DragonBrainOS.ProcessAsync`)
+## Il ciclo cognitivo (orchestrato dal Cervello Cognitivo Unificato)
 
-1. **Percezione** — l'`IntentClassifier` interpreta il messaggio; la richiesta entra in
-   competizione nel `GlobalWorkspace` insieme a tutto ciò che le altre regioni stanno
-   proponendo in quell'istante.
-2. **Contesto** — `BuildContextAsync` interroga il `NexoConnectome` in un solo attraversamento
-   (memoria, fatti e note del vault come un solo grafo, non tre ricerche separate), più obiettivi
-   attivi e riflessioni recenti.
-3. **Comprensione** — il cervello locale (Ollama) ragiona, eventualmente con Tree-of-Thought,
-   e la richiesta passa per lo schema *cervello → 5 IA esterne → cervello*: i 5 IA (OpenAI,
-   Claude, DeepSeek, Grok, Gemini) sono un surplus di pareri, non un sostituto — è sempre il
-   cervello locale a decidere e sintetizzare.
-4. **Esecuzione a cascata** — se la richiesta richiede un'azione: prima OpenClaw (skill
-   esterne), poi `AntigravityCore` (che sceglie da solo se basta un agente singolo, serve una
-   squadra fissa o conviene uno swarm di sotto-agenti dinamici), infine — se tutto il resto
-   non risolve — il cervello può proporre una modifica al proprio codice sorgente.
-5. **Risposta finale** — di nuovo *cervello → 5 IA → cervello*, poi verifica di qualità
-   (QualityGate) ed eventuale verifica incrociata.
-6. **Consolidamento** — la risposta passa da `NexoBrain.RememberAsync` (guardia metacognitiva
-   + trust scoring) prima di diventare un ricordo persistente; gli obiettivi complessi
-   diventano anche una nota durevole nel vault Obsidian; le sinapsi del Connettoma fra i nodi
-   usati per questa risposta si rinforzano o si indeboliscono in base alla qualità osservata;
-   la corteccia sinaptica fa un passo di apprendimento sullo stesso esito.
+Ogni stimolo attraversa un solo percorso: sistema nervoso → Cervello → sistema nervoso.
 
-## Sistemi di background
+1. **Via afferente** — `DragonOrchestrator.HandleAsync` riceve lo stimolo (dopo il riflesso
+   spinale del gate di attivazione) e lo trasmette al Cervello: `UnifiedCognitiveBrain.DecideAsync`.
+2. **Percezione** (`DragonBrainOS.BeginCognitionAsync`) — l'`IntentClassifier` interpreta il
+   messaggio; la richiesta entra in competizione nel `GlobalWorkspace` insieme a tutto ciò che
+   le altre regioni stanno proponendo in quell'istante; la corteccia sinaptica fonde i segnali
+   in un giudizio integrato di urgenza.
+3. **Contesto e comprensione** (`UnderstandAsync`) — un solo attraversamento del `NexoConnectome`
+   (memoria, fatti e note del vault come un solo grafo), più obiettivi attivi, riflessioni
+   recenti e vista in tempo reale se serve; poi lo schema *cervello → 5 IA esterne → cervello*:
+   i 5 IA (OpenAI, Claude, DeepSeek, Grok, Gemini) sono un surplus di pareri, non un sostituto —
+   è sempre il cervello locale a decidere e sintetizzare.
+4. **Strategia e decisione** — il Cervello genera il piano d'azione come sequenza ordinata di
+   `BrainDirective` con priorità assegnate da lui (skill OpenClaw → Antigravity → squadra
+   multi-agente → autonomia 360 → pieno controllo → auto-modifica della piattaforma).
+5. **Via efferente** — il sistema nervoso distribuisce le direttive agli effettori e le esegue,
+   una alla volta; **ogni esito risale al Cervello** (`EvaluateOutcomeAsync`), che valuta e
+   decide se proseguire l'escalation o fermarsi. Nessun effettore decide da solo.
+6. **Risposta finale** (`ComposeAnswerAsync`) — di nuovo *cervello → 5 IA → cervello*, poi
+   verifica di qualità (QualityGate), eventuale verifica incrociata, e dichiarazione esplicita
+   dell'incertezza quando la metacognizione lo richiede.
+7. **Consolidamento** (`ConsolidateAsync`) — la risposta passa da `NexoBrain.RememberAsync`
+   (guardia metacognitiva + trust scoring) prima di diventare un ricordo persistente; gli
+   obiettivi complessi diventano anche una nota durevole nel vault Obsidian; le sinapsi del
+   Connettoma fra i nodi usati per questa risposta si rinforzano o si indeboliscono in base
+   alla qualità osservata; la corteccia sinaptica fa un passo di apprendimento sullo stesso
+   esito; la qualità misurata alimenta anche l'adattamento comportamentale del Cervello.
 
-`DragonBrainOS.StartBrainSystems()` (chiamato da `App.xaml.cs` all'avvio) accende:
+## Supervisione continua e sistemi di background
 
-- il **sistema nervoso di Nexo** (`NervousSystemScheduler`): oblio naturale, consolidamento
-  della memoria, reindicizzazione del vault, scadenza dei promemoria — ogni job è
-  recovery-aware, un fallimento non blocca gli altri;
-- i **sistemi di background di Antigravity**: lo `ScheduledTaskEngine` per i task ricorrenti
-  programmati dal cervello stesso.
+All'avvio (`App.xaml.cs`) il sistema nervoso si innesta sul Cervello, **ogni componente del
+progetto viene collegato all'`EcosystemMap`** (con sonde di stato reali, hardware compreso), e
+il Cervello si risveglia (`AwakenAsync`): da quel momento anche l'accensione dei sottosistemi
+passa per una direttiva eseguita dal sistema nervoso.
+
+- **Battito di supervisione** (`BrainSupervisionIntervalSeconds`, default 15s): il sistema
+  nervoso percorre il corpo (`SynchronizeAsync`), interroga ogni sonda e riporta l'istantanea;
+  il Cervello individua le anomalie (componenti guasti, provider malati), le porta nel
+  `GlobalWorkspace`, e per quelle gravi emette direttive di `AutoRiparazione` (diagnostica
+  completa + auto-guarigione reale).
+- **Previsione di criticità**: dalle tendenze (pendenza della memoria, latenza rispetto alla
+  baseline) il Cervello anticipa i problemi prima che diventino guasti.
+- **Ottimizzazione autonoma** (`EnableAutonomousOptimization`): sotto pressione di memoria il
+  Cervello ordina la liberazione della cache cognitiva e la compattazione della memoria gestita.
+- **Adattamento dinamico** (`EnableAdaptiveBehavior`): Tree-of-Thought sospeso quando la
+  latenza degenera e riattivato al rientro; verifica incrociata accesa quando la qualità media
+  scende e spenta quando risale. Ogni adattamento è tracciato in `RecentAdaptations`.
+- **Ponte afferente dal NeuralBus**: ogni evento dell'ecosistema affluisce al Cervello, che
+  osserva tutto ciò che accade — non solo ciò che gli viene chiesto.
+
+I sottosistemi classici restano: il **sistema nervoso di Nexo** (`NervousSystemScheduler`:
+oblio naturale, consolidamento, reindicizzazione, promemoria — recovery-aware) e i **sistemi
+di background di Antigravity** (`ScheduledTaskEngine`), oggi accesi su direttiva del Cervello.
 
 ## Basi concettuali
 

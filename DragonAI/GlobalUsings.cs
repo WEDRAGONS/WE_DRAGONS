@@ -29,8 +29,11 @@ global using DragonAI.UI;
 global using DragonAI.UI.Windows;
 global using DragonAI.Converters;
 
-// Il cervello (Brain/) e le sue otto regioni cognitive — vedi DragonAI/ARCHITECTURE.md
+// Il cervello (Brain/) e le sue regioni cognitive — vedi DragonAI/ARCHITECTURE.md.
+// Brain.Unified è il Cervello Cognitivo Unificato: l'unico centro decisionale
+// dell'ecosistema, di cui DragonOrchestrator è il sistema nervoso.
 global using DragonAI.Brain;
+global using DragonAI.Brain.Unified;
 global using DragonAI.Brain.Antigravity;
 global using DragonAI.Brain.Obsidian;
 global using DragonAI.Brain.Nexo;

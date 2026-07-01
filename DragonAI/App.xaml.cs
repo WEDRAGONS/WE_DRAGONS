@@ -6,6 +6,7 @@ public partial class App : Application
     public static readonly DateTime StartTime = DateTime.Now;
     public const string AppVersion = "2.1";
     private static readonly SemaphoreSlim _initLock = new(1, 1);
+    private static ServiceCollection? _registeredServices; // per collegare OGNI componente al Cervello
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -19,6 +20,7 @@ public partial class App : Application
         var cfg = LoadConfig();
         var sc = new ServiceCollection();
         RegisterAllServices(sc, cfg);
+        _registeredServices = sc;
         Services = sc.BuildServiceProvider();
 
         var main = Services.GetRequiredService<MainWindow>();
@@ -105,15 +107,21 @@ public partial class App : Application
             await plugins.LoadAllAsync();
             log.Info($"[App] Plugin caricati: {plugins.Count}");
 
-            // Il cervello: avvia i sottosistemi di background dei tre pilastri
-            // (job nervosi di Nexo, scheduler di Antigravity, indicizzazione del vault).
-            var brain = Services.GetRequiredService<DragonBrainOS>();
-            brain.StartBrainSystems();
-            log.Info("[App] Cervello: pilastri Antigravity/Obsidian/Nexo avviati");
+            // IL CERVELLO COGNITIVO UNIFICATO — il centro assoluto dell'ecosistema.
+            // 1. Il sistema nervoso (DragonOrchestrator) si innesta sul Cervello;
+            // 2. OGNI componente del progetto viene collegato alla mappa dell'ecosistema;
+            // 3. il Cervello si risveglia: avvia i sottosistemi via direttive al sistema
+            //    nervoso e accende la supervisione continua (anomalie, criticità,
+            //    ottimizzazione autonoma, adattamento dinamico).
+            var cervello = Services.GetRequiredService<UnifiedCognitiveBrain>();
+            _ = Services.GetRequiredService<DragonOrchestrator>(); // innesta il sistema nervoso
+            ConnectEcosystemToBrain(cervello, log);
+            await cervello.AwakenAsync();
+            log.Info($"[App] Cervello Cognitivo Unificato attivo: {cervello.Ecosystem.Count} componenti sotto controllo");
 
             if (cfg.EnableOllamaWarmup)
             {
-                await brain.WarmupAsync();
+                await Services.GetRequiredService<DragonBrainOS>().WarmupAsync();
                 log.Info("[App] Ollama warmup completato");
             }
 
@@ -128,6 +136,94 @@ public partial class App : Application
         {
             _initLock.Release();
         }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    //  COLLEGAMENTO DELL'ECOSISTEMA AL CERVELLO — ogni modulo, agente, servizio,
+    //  pipeline, memoria, sistema di visione, rete neurale, motore di
+    //  ragionamento, automazione, interfaccia e risorsa hardware del progetto
+    //  viene registrato nella mappa dell'ecosistema del Cervello Cognitivo
+    //  Unificato, con una sonda che ne legge lo stato reale ad ogni battito.
+    // ═══════════════════════════════════════════════════════════════════════
+    private static void ConnectEcosystemToBrain(UnifiedCognitiveBrain cervello, LoggingService log)
+    {
+        if (_registeredServices == null) return;
+
+        // 1) Tutti i componenti software registrati nel DI (singleton = organi permanenti).
+        foreach (var descriptor in _registeredServices.Where(d => d.Lifetime == ServiceLifetime.Singleton))
+        {
+            var type = descriptor.ServiceType;
+            if (type.FullName?.StartsWith("DragonAI") != true) continue;
+            try
+            {
+                var instance = Services.GetService(type);
+                cervello.Ecosystem.Register(type.Name, KindFromNamespace(type), BuildStatusProbe(instance));
+            }
+            catch (Exception ex)
+            {
+                cervello.Ecosystem.Register(type.Name, KindFromNamespace(type)).LastError = ex.Message;
+                log.Warn($"[App] Componente '{type.Name}' registrato ma non risolvibile: {ex.Message}");
+            }
+        }
+
+        // 2) Le interfacce (finestre WPF, transient): note al Cervello anche da spente.
+        foreach (var descriptor in _registeredServices.Where(d => d.Lifetime == ServiceLifetime.Transient))
+        {
+            var type = descriptor.ServiceType;
+            if (type.FullName?.StartsWith("DragonAI") == true)
+                cervello.Ecosystem.Register(type.Name, ComponentKind.Interfaccia);
+        }
+
+        // 3) Le risorse hardware: sonde vive su processo, memoria, thread e disco.
+        cervello.Ecosystem.Register("Hardware: RAM processo", ComponentKind.Hardware,
+            () => $"{Process.GetCurrentProcess().WorkingSet64 / 1024 / 1024} MB");
+        cervello.Ecosystem.Register("Hardware: CPU", ComponentKind.Hardware,
+            () => $"{Environment.ProcessorCount} core, {Process.GetCurrentProcess().Threads.Count} thread");
+        cervello.Ecosystem.Register("Hardware: disco dati", ComponentKind.Hardware,
+            () => new DriveInfo(Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData))!)
+                      .AvailableFreeSpace / 1024 / 1024 + " MB liberi");
+
+        // 4) Il cervello locale (Ollama): l'organo esterno più critico.
+        cervello.Ecosystem.Register("Ollama (modello locale)", ComponentKind.Nucleo, () =>
+        {
+            var st = Services.GetRequiredService<HealthMonitorService>().LastStatus;
+            if (st == null) return "in attesa del primo controllo";
+            if (!st.OllamaReachable) throw new InvalidOperationException("Ollama non raggiungibile");
+            return "raggiungibile";
+        });
+
+        log.Info($"[App] Ecosistema collegato al Cervello: {cervello.Ecosystem.Count} componenti");
+    }
+
+    // La regione del cervello (namespace) determina la natura del componente.
+    private static ComponentKind KindFromNamespace(Type t)
+    {
+        var ns = t.Namespace ?? "";
+        if (ns.StartsWith("DragonAI.Brain.Nexo")) return ComponentKind.Memoria;
+        if (ns.StartsWith("DragonAI.Brain.Obsidian")) return ComponentKind.Conoscenza;
+        if (ns.StartsWith("DragonAI.Brain.Antigravity")) return ComponentKind.Esecuzione;
+        if (ns.StartsWith("DragonAI.Brain.Executive")) return ComponentKind.Ragionamento;
+        if (ns.StartsWith("DragonAI.Brain.Perception")) return ComponentKind.Percezione;
+        if (ns.StartsWith("DragonAI.Brain.Neural")) return ComponentKind.Neurale;
+        if (ns.StartsWith("DragonAI.Brain.Limbic")) return ComponentKind.Limbico;
+        if (ns.StartsWith("DragonAI.Brain.Metacognition")) return ComponentKind.Metacognizione;
+        if (ns.StartsWith("DragonAI.Brain.Autonomic")) return ComponentKind.Omeostasi;
+        if (ns.StartsWith("DragonAI.Brain")) return ComponentKind.Nucleo;
+        if (ns.StartsWith("DragonAI.UI")) return ComponentKind.Interfaccia;
+        if (ns.StartsWith("DragonAI.Services") || ns.StartsWith("DragonAI.Core")) return ComponentKind.Servizio;
+        return ComponentKind.Altro;
+    }
+
+    // Sonda di stato per riflessione: se il componente espone GetStatus/GetStats/
+    // GetPillarsStatus/GetSummary senza parametri, il Cervello lo interroga davvero.
+    private static Func<object?>? BuildStatusProbe(object? instance)
+    {
+        if (instance == null) return null;
+        var method = new[] { "GetStatus", "GetStats", "GetPillarsStatus", "GetSummary" }
+            .Select(n => instance.GetType().GetMethod(n, Type.EmptyTypes))
+            .FirstOrDefault(m => m != null && m.ReturnType != typeof(void));
+        if (method == null) return () => "presente";
+        return () => method.Invoke(instance, null);
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
@@ -146,6 +242,7 @@ public partial class App : Application
         Log.Information("[App] Shutdown — uptime {t}", DateTime.Now - StartTime);
         try
         {
+            Services?.GetService<UnifiedCognitiveBrain>()?.StopSupervision();
             Services?.GetService<MemoryReflectionEngine>()?.Stop();
             Services?.GetService<HealthMonitorService>()?.Stop();
             Services?.GetService<SessionManager>()?.SaveAllSessionsAsync().GetAwaiter().GetResult();
@@ -263,12 +360,18 @@ public partial class App : Application
         // ── Brain/Neural — corteccia sinaptica: rete neurale reale (935.744 parametri) ──
         sc.AddSingleton<SynapticCortex>();
 
-        // ── Nucleo: il cervello che unisce i tre pilastri ────────────────────
+        // ── Nucleo: il motore cognitivo profondo e i suoi organi ─────────────
         sc.AddSingleton<ParallelAIEngine>();
         sc.AddSingleton<PromptBuilder>();
         sc.AddSingleton<NeuralBus>();
         sc.AddSingleton<GlobalWorkspace>();
         sc.AddSingleton<DragonBrainOS>();
+
+        // ── IL CERVELLO COGNITIVO UNIFICATO — l'unico centro decisionale ─────
+        //    dell'intero ecosistema. DragonOrchestrator NON è il controllore:
+        //    è il suo sistema nervoso (trasmette, sincronizza, distribuisce,
+        //    esegue le direttive del Cervello senza decidere nulla da solo).
+        sc.AddSingleton<UnifiedCognitiveBrain>();
         sc.AddSingleton<DragonOrchestrator>();
         sc.AddSingleton<DragonAI.UI.ChatTitler>();
 

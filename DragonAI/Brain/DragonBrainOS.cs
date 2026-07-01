@@ -1,5 +1,19 @@
 using System.IO;
 namespace DragonAI.Brain;
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  DRAGON BRAIN OS — il motore cognitivo profondo del Cervello Cognitivo
+//  Unificato (Brain/Unified/UnifiedCognitiveBrain.cs).
+//
+//  Qui vivono le funzioni cognitive vere e proprie: percezione dell'intent,
+//  costruzione del contesto dal Connettoma, comprensione (cervello → 5 IA →
+//  cervello), composizione della risposta con verifica di qualità, e
+//  consolidamento (apprendimento sinaptico, rinforzo hebbiano, memoria).
+//  Il ciclo è esposto in fasi granulari (BeginCognition → Understand →
+//  ComposeAnswer → Consolidate) perché è il Cervello Unificato a orchestrarle
+//  e a decidere il piano d'azione; l'esecuzione delle direttive spetta al
+//  sistema nervoso (DragonOrchestrator), mai a questo motore.
+// ═══════════════════════════════════════════════════════════════════════════
 public class DragonBrainOS
 {
     private readonly DragonConfig _cfg;
@@ -162,98 +176,112 @@ public class DragonBrainOS
     private readonly HashSet<string> _trackedGoals = new(StringComparer.OrdinalIgnoreCase);
     private ConnectomeAssociation? _lastAssociation; // ultimo attraversamento del Connettoma, per il rinforzo hebbiano a fine richiesta
 
-    public async Task<string> ProcessAsync(string userMessage)
+    // ═══════════ IL CICLO COGNITIVO IN FASI GRANULARI ═══════════
+    // Il Cervello Cognitivo Unificato orchestra queste fasi una ad una: fra la
+    // comprensione e la composizione della risposta decide il piano d'azione e
+    // lo fa eseguire al sistema nervoso. ProcessAsync (sotto) resta il ciclo
+    // completo per gli usi interni che non passano dal sistema nervoso.
+
+    // FASE 0 — PERCEZIONE E ATTENZIONE: intent, cache, competizione nel Global
+    // Workspace, giudizio della corteccia sinaptica. Ritorna lo stato cognitivo
+    // della richiesta (CognitionSession) che accompagna tutte le fasi successive.
+    public async Task<CognitionSession> BeginCognitionAsync(string userMessage)
     {
         _log.Info($"[BrainOS] Process: {userMessage[..Math.Min(60, userMessage.Length)]}...");
-        var intent = await _intentClassifier.ClassifyAsync(userMessage);
-        var swProc = System.Diagnostics.Stopwatch.StartNew();
-        var strategy = _cfg.EnableActiveLearning ? Learning.SelectStrategy(intent.Intent) : "direct";
+        var s = new CognitionSession { Message = userMessage, Watch = System.Diagnostics.Stopwatch.StartNew() };
+        s.Intent = await _intentClassifier.ClassifyAsync(userMessage);
+        s.Strategy = _cfg.EnableActiveLearning ? Learning.SelectStrategy(s.Intent.Intent) : "direct";
         Interlocked.Increment(ref _totalRequests);
-        var cacheKey = userMessage.Trim().ToLowerInvariant();
-        bool cacheable = intent.AutonomyLevel == "none" && intent.EstimatedSteps <= 1
-                         && !intent.NeedsVision
-                         && (intent.SuggestedSkills.Count == 0 || intent.SuggestedSkills.All(s => s == "auto_task"));
-        if (cacheable)
+        s.CacheKey = userMessage.Trim().ToLowerInvariant();
+        s.Cacheable = s.Intent.AutonomyLevel == "none" && s.Intent.EstimatedSteps <= 1
+                      && !s.Intent.NeedsVision
+                      && (s.Intent.SuggestedSkills.Count == 0 || s.Intent.SuggestedSkills.All(k => k == "auto_task"));
+        if (s.Cacheable)
         {
-            var hit = GetFromCache(cacheKey);
-            if (hit != null) { Interlocked.Increment(ref _cacheHits); _log.Info("[BrainOS] Cache hit"); return hit; }
+            var hit = GetFromCache(s.CacheKey);
+            if (hit != null) { Interlocked.Increment(ref _cacheHits); _log.Info("[BrainOS] Cache hit"); s.CachedAnswer = hit; return s; }
         }
-        _log.Info($"[BrainOS] Intent: {intent.Intent} (conf: {intent.Confidence:F2}, autonomy: {intent.AutonomyLevel})");
+        _log.Info($"[BrainOS] Intent: {s.Intent.Intent} (conf: {s.Intent.Confidence:F2}, autonomy: {s.Intent.AutonomyLevel})");
 
         // Competizione per l'attenzione cosciente (Global Workspace): la richiesta entra in
         // gara con tutto ciò che le altre regioni del cervello stanno proponendo in questo istante.
         // La corteccia sinaptica (rete neurale reale, 935.744 parametri) fonde i segnali
         // disponibili in un giudizio integrato che corregge la stima puramente euristica.
-        var heuristicUrgency = intent.AutonomyLevel switch { "full" => 0.9, "partial" => 0.6, _ => 0.3 };
-        var novelty = cacheable ? 0.2 : 0.7;
-        var brainSignal = new BrainSignal
+        var heuristicUrgency = s.Intent.AutonomyLevel switch { "full" => 0.9, "partial" => 0.6, _ => 0.3 };
+        var novelty = s.Cacheable ? 0.2 : 0.7;
+        s.Signal = new BrainSignal
         {
             Urgency = heuristicUrgency,
             Novelty = novelty,
-            Confidence = intent.Confidence,
-            EstimatedSteps = intent.EstimatedSteps,
-            GoalPressure = intent.AutonomyLevel is "full" or "partial" ? 0.8 : 0.3,
+            Confidence = s.Intent.Confidence,
+            EstimatedSteps = s.Intent.EstimatedSteps,
+            GoalPressure = s.Intent.AutonomyLevel is "full" or "partial" ? 0.8 : 0.3,
             ActiveSubagents = _antigravity?.ActiveSubagents.Count ?? 0,
             ScheduledTasksPending = _antigravity?.ScheduledTasks.Tasks.Count(t => t.Enabled) ?? 0,
-            Text = intent.GoalSummary
+            Text = s.Intent.GoalSummary
         };
-        var synapticVerdict = _synapses?.Evaluate(brainSignal) ?? SynapticVerdict.Neutral;
-        var urgency = _synapses?.Enabled == true ? (heuristicUrgency * 0.6 + synapticVerdict.Score * 0.4) : heuristicUrgency;
-        _workspace?.ProposeAndTick("Perception", intent.GoalSummary, urgency, novelty, intent.Confidence, intent);
+        s.Verdict = _synapses?.Evaluate(s.Signal) ?? SynapticVerdict.Neutral;
+        s.Urgency = _synapses?.Enabled == true ? (heuristicUrgency * 0.6 + s.Verdict.Score * 0.4) : heuristicUrgency;
+        _workspace?.ProposeAndTick("Perception", s.Intent.GoalSummary, s.Urgency, novelty, s.Intent.Confidence, s.Intent);
 
-        // ===== STAGE 1 - CERVELLO (tutte le funzioni) + VISTA IN TEMPO REALE + FOTO =====
-        var context = await BuildContextAsync(userMessage);
-        var vista = await OsservaSchermoAsync(intent);
+        s.RequiresAction = s.Intent.AutonomyLevel is "full" or "partial"
+                           || s.Intent.EstimatedSteps > 1
+                           || s.Intent.SuggestedSkills.Any(k => k != "auto_task");
+        return s;
+    }
+
+    // FASE 1+2 — CONTESTO E COMPRENSIONE: un solo attraversamento del Connettoma,
+    // vista in tempo reale se serve, ragionamento avanzato/Tree-of-Thought, poi lo
+    // schema fisso cervello → 5 IA → cervello per la comprensione della richiesta.
+    public async Task UnderstandAsync(CognitionSession s)
+    {
+        s.Context = await BuildContextAsync(s.Message);
+        s.Vista = await OsservaSchermoAsync(s.Intent);
         var inputBrain =
-            $"CONTESTO:\n{context}\n" +
-            (string.IsNullOrWhiteSpace(vista) ? "" : $"SCHERMO (vista in tempo reale):\n{vista}\n") +
-            $"RICHIESTA UTENTE: {userMessage}";
+            $"CONTESTO:\n{s.Context}\n" +
+            (string.IsNullOrWhiteSpace(s.Vista) ? "" : $"SCHERMO (vista in tempo reale):\n{s.Vista}\n") +
+            $"RICHIESTA UTENTE: {s.Message}";
 
-        // ===== STAGE 2 - 5 IA -> CERVELLO (comprensione del prompt ricevuto) =====
         // Ragionamento avanzato per compiti complessi (catena di pensiero / deduttivo / causale)
-        string ragionamento = "";
-        if (intent.EstimatedSteps > 1 || intent.AutonomyLevel is "full" or "partial" || strategy == "reasoning")
-            try { ragionamento = await _reasoning.ReasonAsync(userMessage, context); } catch { }
-        if (_cfg.EnableTreeOfThought && (intent.EstimatedSteps > 2 || intent.AutonomyLevel == "full"))
+        if (s.Intent.EstimatedSteps > 1 || s.Intent.AutonomyLevel is "full" or "partial" || s.Strategy == "reasoning")
+            try { s.Ragionamento = await _reasoning.ReasonAsync(s.Message, s.Context); } catch { }
+        if (_cfg.EnableTreeOfThought && (s.Intent.EstimatedSteps > 2 || s.Intent.AutonomyLevel == "full"))
         {
             try
             {
-                var branches = await ToT.GenerateBranchesAsync(intent.GoalSummary, context, 3);
+                var branches = await ToT.GenerateBranchesAsync(s.Intent.GoalSummary, s.Context, 3);
                 var best = branches.OrderByDescending(b => b.Score).FirstOrDefault();
                 if (best != null)
-                    ragionamento += $"\nSTRATEGIA MIGLIORE ({best.Strategy}, score {best.Score:F2}): " +
-                                    string.Join(" -> ", best.Steps.Take(6));
+                    s.Ragionamento += $"\nSTRATEGIA MIGLIORE ({best.Strategy}, score {best.Score:F2}): " +
+                                      string.Join(" -> ", best.Steps.Take(6));
             }
             catch (Exception ex) { _log.Warn($"[BrainOS] Tree-of-Thought saltato: {ex.Message}"); }
         }
-        var comprensione = await CervelloCinqueIaCervelloAsync(
+        s.Comprensione = await CervelloCinqueIaCervelloAsync(
             $"Analizza la richiesta e prepara la migliore risposta e/o azione.\n{inputBrain}" +
-            (string.IsNullOrWhiteSpace(ragionamento) ? "" : $"\nRAGIONAMENTO INTERNO:\n{ragionamento}"),
+            (string.IsNullOrWhiteSpace(s.Ragionamento) ? "" : $"\nRAGIONAMENTO INTERNO:\n{s.Ragionamento}"),
             ModelPurpose.Reasoning);
+    }
 
-        // ===== STAGE 3 - RISPOSTA o ESECUZIONE (cascata: OpenClaw -> interne -> piattaforma) =====
-        string esecuzione = "";
-        bool serveAzione = intent.AutonomyLevel is "full" or "partial"
-                           || intent.EstimatedSteps > 1
-                           || intent.SuggestedSkills.Any(s => s != "auto_task");
-        if (serveAzione)
-            esecuzione = await EseguiConCascataAsync(intent, context, comprensione);
-
-        // ===== STAGE 4 - CERVELLO -> 5 IA -> CERVELLO (risposta finale per l'utente) =====
+    // FASE 4 — RISPOSTA FINALE: cervello → 5 IA → cervello, poi verifica di qualità
+    // (QualityGate), eventuale verifica incrociata, e dichiarazione dell'incertezza
+    // quando la metacognizione lo richiede. Ritorna risposta e qualità misurata.
+    public async Task<(string Answer, double Quality)> ComposeAnswerAsync(CognitionSession s, string esecuzione)
+    {
         var promptFinale =
+            $"{_personality.GetPersonalizedSystemPrompt()}\n" +
             $"Sei DRAGON. Rispondi in ITALIANO, chiaro e completo.\n" +
-            $"COMPRENSIONE: {comprensione}\n" +
+            $"COMPRENSIONE: {s.Comprensione}\n" +
             (string.IsNullOrWhiteSpace(esecuzione) ? "" : $"RISULTATO ESECUZIONE: {esecuzione}\n") +
-            $"RICHIESTA ORIGINALE: {userMessage}\nRISPOSTA FINALE:";
+            $"RICHIESTA ORIGINALE: {s.Message}\nRISPOSTA FINALE:";
         var risposta = await CervelloCinqueIaCervelloAsync(promptFinale, ModelPurpose.Summary);
-        if (string.IsNullOrWhiteSpace(risposta)) risposta = comprensione;
+        if (string.IsNullOrWhiteSpace(risposta)) risposta = s.Comprensione;
 
-        // ===== QUALITY GATE: verifica e raffina la risposta prima di consegnarla =====
         double qualita = 0.7;
+        var grounding = s.Context + (string.IsNullOrWhiteSpace(esecuzione) ? "" : "\n" + esecuzione);
         if (_cfg.EnableQualityGate)
         {
-            var grounding = context + (string.IsNullOrWhiteSpace(esecuzione) ? "" : "\n" + esecuzione);
-            var gated = await Gate.RefineUntilGoodAsync(risposta, userMessage, grounding,
+            var gated = await Gate.RefineUntilGoodAsync(risposta, s.Message, grounding,
                 pp => OllamaSynthAsync(pp, ModelPurpose.Summary));
             risposta = gated.Answer;
             qualita = gated.Report.Score;
@@ -261,26 +289,38 @@ public class DragonBrainOS
         // Verifica incrociata coi 5 IA (opzionale): se discordano, un ultimo raffinamento.
         if (_cfg.EnableCrossVerify && !string.IsNullOrWhiteSpace(risposta))
         {
-            var grounding2 = context + (string.IsNullOrWhiteSpace(esecuzione) ? "" : "\n" + esecuzione);
-            var cross = await Cross.CrossCheckAsync(risposta, userMessage, grounding2);
+            var cross = await Cross.CrossCheckAsync(risposta, s.Message, grounding);
             if (cross.Voters > 0 && !cross.Trustworthy)
             {
                 var fix = $"Piu revisori indipendenti hanno trovato problemi: {string.Join("; ", cross.Issues.Take(4))}. " +
-                          $"Correggi la risposta restando fedele al contesto.\nDOMANDA: {userMessage}\nRISPOSTA:\n{risposta}\nRISPOSTA CORRETTA:";
+                          $"Correggi la risposta restando fedele al contesto.\nDOMANDA: {s.Message}\nRISPOSTA:\n{risposta}\nRISPOSTA CORRETTA:";
                 var refinedX = await OllamaSynthAsync(fix, ModelPurpose.Summary);
                 if (!string.IsNullOrWhiteSpace(refinedX)) risposta = refinedX;
                 qualita = Math.Min(qualita, cross.MeanScore);
             }
         }
 
+        // Metacognizione reale: se la fiducia è bassa o il rischio di allucinazione noto è
+        // alto, il cervello lo dichiara invece di presentare la risposta come certa.
+        if (_metacognition?.ShouldFlagUncertainty(s.Intent.Confidence) == true)
+            risposta += "\n\n(Nota: non sono pienamente sicuro di questa risposta — chiedimi di approfondire se serve.)";
+
+        return (risposta, qualita);
+    }
+
+    // FASE 6 — CONSOLIDAMENTO: apprendimento attivo, passo di retropropagazione della
+    // corteccia sinaptica, rinforzo hebbiano del Connettoma, memoria persistente
+    // (guardia metacognitiva + trust), estrazione fatti, tracciamento obiettivi, cache.
+    public async Task ConsolidateAsync(CognitionSession s, string risposta, string esecuzione, double qualita)
+    {
         if (_cfg.EnableActiveLearning)
-            Learning.RecordOutcome(intent.Intent, strategy, intent.Intent,
-                !string.IsNullOrWhiteSpace(risposta), qualita, swProc.ElapsedMilliseconds);
+            Learning.RecordOutcome(s.Intent.Intent, s.Strategy, s.Intent.Intent,
+                !string.IsNullOrWhiteSpace(risposta), qualita, s.Watch.ElapsedMilliseconds);
 
         // Apprendimento sinaptico online: la rete impara a far combaciare il giudizio che ha
         // dato sui segnali di INGRESSO con la qualità REALE della risposta ottenuta — la stessa
         // plasticità che ha guidato la decisione, ora corretta dall'esito effettivo.
-        _synapses?.Learn(brainSignal, qualita);
+        _synapses?.Learn(s.Signal, qualita);
 
         // Rinforzo hebbiano del Connettoma: i nodi di memoria, fatti e note che hanno
         // contribuito a QUESTA risposta vedono le proprie sinapsi rafforzate se la risposta
@@ -289,33 +329,33 @@ public class DragonBrainOS
             _connectome.Reinforce(_lastAssociation.Nodes.Select(n => n.Id), qualita);
 
         if (_nexo != null)
-            await _nexo.RememberAsync($"Q: {userMessage}\nA: {risposta}", "assistant", source: "chat", importance: 0.55, declaredConfidence: intent.Confidence);
+            await _nexo.RememberAsync($"Q: {s.Message}\nA: {risposta}", "assistant", source: "chat", importance: 0.55, declaredConfidence: s.Intent.Confidence);
         else
-            await _memory.StoreMemoryAsync($"Q: {userMessage}\nA: {risposta}", "assistant");
+            await _memory.StoreMemoryAsync($"Q: {s.Message}\nA: {risposta}", "assistant");
         if (_cfg.EnableFactExtraction && risposta.Length > 40)
             _ = Task.Run(async () =>
             {
-                try { await _memory.ExtractFactsAsync($"{userMessage}\n{risposta}"); } catch { }
+                try { await _memory.ExtractFactsAsync($"{s.Message}\n{risposta}"); } catch { }
                 try
                 {
-                    foreach (var kv in intent.ExtractedEntities)
-                        await Graph.AddNodeAsync(userMessage[..Math.Min(40, userMessage.Length)], kv.Key, kv.Value, 0.7, "chat");
+                    foreach (var kv in s.Intent.ExtractedEntities)
+                        await Graph.AddNodeAsync(s.Message[..Math.Min(40, s.Message.Length)], kv.Key, kv.Value, 0.7, "chat");
                 }
                 catch { }
             });
-        if (_cfg.EnableObjectiveTracking && (intent.EstimatedSteps > 3 || intent.AutonomyLevel is "full" or "partial")
-            && _trackedGoals.Add(intent.GoalSummary))
+        if (_cfg.EnableObjectiveTracking && (s.Intent.EstimatedSteps > 3 || s.Intent.AutonomyLevel is "full" or "partial")
+            && _trackedGoals.Add(s.Intent.GoalSummary))
         {
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    await _objectives.AddAsync(intent.GoalSummary, Math.Min(10, 3 + intent.EstimatedSteps));
-                    var plan = await Decomposer.DecomposeAsync(intent.GoalSummary);
+                    await _objectives.AddAsync(s.Intent.GoalSummary, Math.Min(10, 3 + s.Intent.EstimatedSteps));
+                    var plan = await Decomposer.DecomposeAsync(s.Intent.GoalSummary);
                     if (plan.Steps.Any())
                     {
-                        var planText = $"[Piano obiettivo] {intent.GoalSummary}: " +
-                            string.Join(" | ", plan.Steps.OrderBy(s => s.Order).Select(s => $"{s.Order}.{s.Description}"));
+                        var planText = $"[Piano obiettivo] {s.Intent.GoalSummary}: " +
+                            string.Join(" | ", plan.Steps.OrderBy(p => p.Order).Select(p => $"{p.Order}.{p.Description}"));
                         if (_nexo != null) await _nexo.RememberAsync(planText, "system", source: "planning", importance: 0.7);
                         else await _memory.StoreMemoryAsync(planText, "system", 0.7);
 
@@ -323,19 +363,45 @@ public class DragonBrainOS
                         // e collegabile, non solo una riga di memoria volatile.
                         if (_vault != null && _cfg.EnableObsidianVault)
                         {
-                            var noteBody = $"## Obiettivo\n{intent.GoalSummary}\n\n## Piano\n" +
-                                string.Join("\n", plan.Steps.OrderBy(s => s.Order).Select(s => $"- [ ] {s.Order}. {s.Description}"));
-                            await _vault.WriteNoteAsync(intent.GoalSummary, noteBody, tags: new[] { "obiettivo" }, source: "DragonBrainOS");
+                            var noteBody = $"## Obiettivo\n{s.Intent.GoalSummary}\n\n## Piano\n" +
+                                string.Join("\n", plan.Steps.OrderBy(p => p.Order).Select(p => $"- [ ] {p.Order}. {p.Description}"));
+                            await _vault.WriteNoteAsync(s.Intent.GoalSummary, noteBody, tags: new[] { "obiettivo" }, source: "DragonBrainOS");
                         }
                     }
                 }
                 catch (Exception ex) { _log.Warn($"[BrainOS] Tracciamento obiettivo fallito: {ex.Message}"); }
             });
         }
-        UpdateLatency(swProc.ElapsedMilliseconds);
-        if (cacheable && !string.IsNullOrWhiteSpace(risposta) && qualita >= 0.6)
-            AddToCache(cacheKey, risposta);
+        UpdateLatency(s.Watch.ElapsedMilliseconds);
+        if (s.Cacheable && !string.IsNullOrWhiteSpace(risposta) && qualita >= 0.6)
+            AddToCache(s.CacheKey, risposta);
+    }
+
+    // Ciclo cognitivo completo in un solo passo (percorso interno: usato quando la
+    // richiesta non passa dal sistema nervoso). La cascata esecutiva qui è quella
+    // interna; nel percorso principale è il Cervello Unificato a decidere il piano
+    // e il sistema nervoso a eseguirlo.
+    public async Task<string> ProcessAsync(string userMessage)
+    {
+        var s = await BeginCognitionAsync(userMessage);
+        if (s.CachedAnswer != null) return s.CachedAnswer;
+        await UnderstandAsync(s);
+
+        string esecuzione = "";
+        if (s.RequiresAction)
+            esecuzione = await EseguiConCascataAsync(s.Intent, s.Context, s.Comprensione);
+
+        var (risposta, qualita) = await ComposeAnswerAsync(s, esecuzione);
+        await ConsolidateAsync(s, risposta, esecuzione, qualita);
         return string.IsNullOrWhiteSpace(esecuzione) ? risposta : $"{risposta}\n\n{esecuzione}";
+    }
+
+    // Routine motoria richiamabile dal sistema nervoso su direttiva del Cervello:
+    // squadra fissa di agenti sui task molto complessi.
+    public Task<string> RunMultiAgentAsync(string goal, string context, CancellationToken ct = default)
+    {
+        Interlocked.Increment(ref _autonomyInvocations);
+        return MultiAgent.OrchestrateSuperTaskAsync(goal, context, ct);
     }
 
     // ════════════ CERVELLO -> 5 IA -> CERVELLO (struttura fissa, sempre) ════════════
@@ -484,7 +550,8 @@ public class DragonBrainOS
     // TIER 3 - Dragon modifica la piattaforma stessa interagendo col proprio codice sorgente.
     // Genera la modifica con le 5 IA e la mette in staging con backup. Applicazione reale
     // (scrittura sorgente + dotnet build + riavvio) solo se AutoApplySelfPatches e' attivo (default OFF).
-    private async Task<string> ModificaPiattaformaAsync(string goal, string comprensione)
+    // Pubblica: è anche una routine motoria richiamabile dal sistema nervoso su direttiva del Cervello.
+    public async Task<string> ModificaPiattaformaAsync(string goal, string comprensione)
     {
         try
         {
@@ -997,6 +1064,29 @@ public class BrainOSStatus
     public long AutonomyInvocations { get; init; }
     public int CachedResponses { get; init; }
     public bool IsOllamaReachable { get; init; }
+}
+
+// Stato cognitivo di UNA richiesta mentre attraversa il ciclo del cervello:
+// creato da BeginCognitionAsync, arricchito da UnderstandAsync, letto da
+// ComposeAnswerAsync/ConsolidateAsync. Viaggia dentro BrainDecision quando è
+// il Cervello Cognitivo Unificato a orchestrare le fasi.
+public class CognitionSession
+{
+    public string Message { get; set; } = "";
+    public IntentResult Intent { get; set; } = new();
+    public string Strategy { get; set; } = "direct";
+    public BrainSignal Signal { get; set; } = new();
+    public SynapticVerdict Verdict { get; set; } = SynapticVerdict.Neutral;
+    public double Urgency { get; set; }
+    public System.Diagnostics.Stopwatch Watch { get; set; } = new();
+    public string CacheKey { get; set; } = "";
+    public bool Cacheable { get; set; }
+    public string? CachedAnswer { get; set; }
+    public bool RequiresAction { get; set; }
+    public string Context { get; set; } = "";
+    public string Vista { get; set; } = "";
+    public string Ragionamento { get; set; } = "";
+    public string Comprensione { get; set; } = "";
 }
 
 // Stato unificato dei tre pilastri del cervello, per le dashboard di diagnostica.

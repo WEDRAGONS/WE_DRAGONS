@@ -1,9 +1,17 @@
 # We Dragons
 
 Un assistente AI che parte da uno script vocale Python e diventa **DragonAI**: un'applicazione
-desktop Windows (.NET 8 / WPF) costruita attorno a un cervello sintetico unico — un'architettura
-cognitiva ispirata al cervello umano, che fonde i principi di tre sistemi reali del mondo
-dell'AI agentica: **Antigravity**, **Obsidian** e **Nexo Brain**.
+desktop Windows (.NET 8 / WPF) governata da un **Cervello Cognitivo Unificato** — un'unica
+intelligenza centrale, ispirata al cervello umano, che fonde i principi di tre sistemi reali
+del mondo dell'AI agentica: **Antigravity**, **Obsidian** e **Nexo Brain**.
+
+Il Cervello (`DragonAI/Brain/Unified/UnifiedCognitiveBrain.cs`) è l'unico centro decisionale
+dell'intero ecosistema: pensa, comprende, apprende, ragiona, pianifica, genera strategie,
+decide, assegna le priorità e mantiene in tempo reale la mappa di ogni componente del progetto.
+**Dragon Orchestrator** (`DragonAI/Brain/DragonOrchestrator.cs`) non è il controllore: è il
+**sistema nervoso** del Cervello — trasmette gli stimoli in ingresso, distribuisce ed esegue
+le direttive generate dal Cervello, e sincronizza in continuo lo stato di tutte le componenti,
+senza mai prendere decisioni autonome.
 
 ## Struttura del repository
 
@@ -17,10 +25,14 @@ WE_DRAGONS/
 
 ## Il cervello
 
-Tutto il progetto è collegato attraverso `DragonAI/Brain/`. Non è un singolo motore: è
-un'architettura cognitiva completa, organizzata come un cervello biologico — percezione,
-memoria, esecuzione, valori, autoregolazione — con tre pilastri al centro che danno al
-cervello le sue capacità più avanzate:
+Tutto il progetto è direttamente collegato al Cervello Cognitivo Unificato attraverso
+`DragonAI/Brain/`. Non è un singolo motore: è un'architettura cognitiva completa, organizzata
+come un cervello biologico — percezione, memoria, esecuzione, valori, autoregolazione — in cui
+ogni modulo, agente, servizio, memoria, sistema di visione, rete neurale, automazione,
+interfaccia e risorsa hardware è un nodo della mappa dell'ecosistema del Cervello
+(`Brain/Unified/EcosystemMap.cs`), sorvegliato da una supervisione continua che individua
+anomalie, prevede criticità, ottimizza autonomamente e adatta il comportamento della
+piattaforma. Tre pilastri danno al cervello le sue capacità più avanzate:
 
 - **Antigravity** (`Brain/Antigravity/`) — sistema esecutivo/motorio. Agenti e sotto-agenti
   dinamici, task schedulati in background, accesso a shell/strumenti/browser: il cervello
@@ -34,8 +46,9 @@ cervello le sue capacità più avanzate:
   trust scoring, followup/reminder/diario, e una manciata di job di manutenzione in
   background recovery-aware.
 
-Questi tre pilastri sono coordinati dal **nucleo** (`Brain/DragonBrainOS.cs`,
-`Brain/GlobalWorkspace.cs`, `Brain/NeuralBus.cs`): un'implementazione semplificata della
+Questi tre pilastri operano sotto il comando del Cervello Cognitivo Unificato, il cui **motore
+cognitivo profondo** è il nucleo storico (`Brain/DragonBrainOS.cs`, `Brain/GlobalWorkspace.cs`,
+`Brain/NeuralBus.cs`): un'implementazione semplificata della
 Global Workspace Theory, la teoria neuroscientifica dominante su come nasce l'attenzione
 cosciente — molte regioni specializzate competono, e il contenuto più saliente viene
 trasmesso a tutto il sistema. Il nucleo include anche una vera **rete neurale** (`Brain/Neural/`,

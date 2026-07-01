@@ -13,6 +13,7 @@ public record DragonConfig
     public float BrainTemperature { get; set; } = 0.3f;
     public TimeSpan BrainTimeout { get; set; } = TimeSpan.FromSeconds(90);
     public bool UseStreamingResponse { get; set; } = true;
+    public bool EnableOllamaWarmup { get; set; } = true;   // riscalda il modello locale all'avvio
 
 
     // === OPENCLAW ===
@@ -203,4 +204,13 @@ public record DragonConfig
 
     // === METACOGNIZIONE UNIFICATA — il cervello osserva se stesso in un solo modello ===
     public bool EnableUnifiedMetacognition { get; set; } = true;
+
+    // === CERVELLO COGNITIVO UNIFICATO — il centro assoluto dell'ecosistema ===
+    // Il Cervello mantiene la mappa in tempo reale di ogni componente, supervisiona
+    // il sistema in continuo, individua anomalie, prevede criticità, ottimizza
+    // autonomamente e adatta il comportamento della piattaforma. Dragon Orchestrator
+    // è il suo sistema nervoso: trasporta, sincronizza, distribuisce, esegue.
+    public int BrainSupervisionIntervalSeconds { get; set; } = 15;  // battito di supervisione del Cervello
+    public bool EnableAutonomousOptimization { get; set; } = true;  // il Cervello ottimizza da solo (cache, memoria)
+    public bool EnableAdaptiveBehavior { get; set; } = true;        // il Cervello adatta i propri parametri sui dati misurati
 }
