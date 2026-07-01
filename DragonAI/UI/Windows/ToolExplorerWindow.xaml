@@ -1,0 +1,29 @@
+<Window x:Class="DragonAI.UI.Windows.ToolExplorerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Esplora Skills OpenClaw"
+        Height="650" Width="850"
+        Background="{StaticResource BgDeepBrush}">
+    <Border Style="{StaticResource GlassPanel}" Padding="25">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel Margin="0,0,0,15">
+                <TextBlock Style="{StaticResource PageTitle}" Text="Skills OpenClaw"/>
+                <TextBlock Style="{StaticResource PageSubtitle}" Text="Scoperte dinamicamente via CLI - NESSUNA preimpostata"/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,15">
+                <Button Content="Re-Scan" Style="{StaticResource PrimaryButton}" Click="Rescan_Click" Margin="0,0,10,0"/>
+                <TextBlock x:Name="StatusText" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
+            </StackPanel>
+            <Border Grid.Row="2" Style="{StaticResource GlassCard}" Padding="12">
+                <ListBox x:Name="SkillsList" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12"/>
+            </Border>
+            <TextBlock x:Name="CountText" Grid.Row="3" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right" Margin="0,10,0,0"/>
+        </Grid>
+    </Border>
+</Window>

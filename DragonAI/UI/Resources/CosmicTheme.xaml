@@ -1,0 +1,186 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- COLORS -->
+    <Color x:Key="NeonCyan">#00E5FF</Color>
+    <Color x:Key="NeonPurple">#7C3AED</Color>
+    <Color x:Key="NeonPink">#F72585</Color>
+    <Color x:Key="NeonGreen">#00F5A0</Color>
+    <Color x:Key="NeonOrange">#FF6B35</Color>
+    <Color x:Key="NeonBlue">#4361EE</Color>
+    <Color x:Key="NeonYellow">#FFE600</Color>
+    <Color x:Key="NeonRed">#FF2D55</Color>
+    <Color x:Key="Gold">#FFD700</Color>
+    <Color x:Key="TextPrimary">#F0F0FF</Color>
+    <Color x:Key="TextSecondary">#8888AA</Color>
+    <Color x:Key="TextMuted">#444466</Color>
+    <Color x:Key="TextCode">#00E5FF</Color>
+    <Color x:Key="BgDeep">#03030A</Color>
+    <Color x:Key="BgSpace">#07071A</Color>
+    <Color x:Key="BgPanel">#0A0A1E</Color>
+    <Color x:Key="BgCard">#10101E</Color>
+    <Color x:Key="BgGlass">#14141F</Color>
+    <Color x:Key="BorderSubtle">#222244</Color>
+    <Color x:Key="BorderActive">#00E5FF</Color>
+
+
+    <!-- GRADIENTS -->
+    <LinearGradientBrush x:Key="GradDragon" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#00E5FF" Offset="0"/>
+        <GradientStop Color="#7C3AED" Offset="0.5"/>
+        <GradientStop Color="#F72585" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GradCyan" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#00E5FF" Offset="0"/>
+        <GradientStop Color="#4361EE" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GradPurple" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#7C3AED" Offset="0"/>
+        <GradientStop Color="#F72585" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GradGreen" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#00F5A0" Offset="0"/>
+        <GradientStop Color="#00E5FF" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GradBg" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#03030A" Offset="0"/>
+        <GradientStop Color="#07071A" Offset="0.5"/>
+        <GradientStop Color="#0A0A1E" Offset="1"/>
+    </LinearGradientBrush>
+
+
+    <!-- BRUSHES -->
+    <SolidColorBrush x:Key="NeonCyanBrush" Color="{StaticResource NeonCyan}"/>
+    <SolidColorBrush x:Key="NeonPurpleBrush" Color="{StaticResource NeonPurple}"/>
+    <SolidColorBrush x:Key="NeonPinkBrush" Color="{StaticResource NeonPink}"/>
+    <SolidColorBrush x:Key="NeonGreenBrush" Color="{StaticResource NeonGreen}"/>
+    <SolidColorBrush x:Key="NeonOrangeBrush" Color="{StaticResource NeonOrange}"/>
+    <SolidColorBrush x:Key="NeonBlueBrush" Color="{StaticResource NeonBlue}"/>
+    <SolidColorBrush x:Key="NeonRedBrush" Color="{StaticResource NeonRed}"/>
+    <SolidColorBrush x:Key="GoldBrush" Color="{StaticResource Gold}"/>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimary}"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondary}"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMuted}"/>
+    <SolidColorBrush x:Key="BgDeepBrush" Color="{StaticResource BgDeep}"/>
+    <SolidColorBrush x:Key="BgSpaceBrush" Color="{StaticResource BgSpace}"/>
+    <SolidColorBrush x:Key="BgPanelBrush" Color="{StaticResource BgPanel}"/>
+    <SolidColorBrush x:Key="BgCardBrush" Color="{StaticResource BgCard}"/>
+    <SolidColorBrush x:Key="BgGlassBrush" Color="{StaticResource BgGlass}"/>
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource BorderSubtle}"/>
+    <SolidColorBrush x:Key="BorderActiveBrush" Color="{StaticResource BorderActive}"/>
+
+
+    <!-- EFFECTS -->
+    <DropShadowEffect x:Key="GlowCyan" BlurRadius="30" ShadowDepth="0" Opacity="0.9" Color="#00E5FF"/>
+    <DropShadowEffect x:Key="GlowCyanSoft" BlurRadius="15" ShadowDepth="0" Opacity="0.6" Color="#00E5FF"/>
+    <DropShadowEffect x:Key="GlowPurple" BlurRadius="30" ShadowDepth="0" Opacity="0.9" Color="#7C3AED"/>
+    <DropShadowEffect x:Key="GlowPink" BlurRadius="25" ShadowDepth="0" Opacity="0.8" Color="#F72585"/>
+    <DropShadowEffect x:Key="GlowGreen" BlurRadius="25" ShadowDepth="0" Opacity="0.8" Color="#00F5A0"/>
+    <DropShadowEffect x:Key="GlowGold" BlurRadius="20" ShadowDepth="0" Opacity="0.8" Color="#FFD700"/>
+    <DropShadowEffect x:Key="ShadowDeep" BlurRadius="30" ShadowDepth="6" Opacity="0.6" Color="#000000"/>
+    <DropShadowEffect x:Key="ShadowCard" BlurRadius="20" ShadowDepth="3" Opacity="0.5" Color="#000000"/>
+    <DropShadowEffect x:Key="ShadowSoft" BlurRadius="10" ShadowDepth="2" Opacity="0.4" Color="#000000"/>
+
+
+    <!-- STYLES -->
+    <Style x:Key="GlassCard" TargetType="Border">
+        <Setter Property="Background" Value="#BB10101E"/>
+        <Setter Property="CornerRadius" Value="18"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Effect" Value="{StaticResource ShadowCard}"/>
+    </Style>
+    <Style x:Key="GlassCardGlow" TargetType="Border">
+        <Setter Property="Background" Value="#CC10101E"/>
+        <Setter Property="CornerRadius" Value="18"/>
+        <Setter Property="BorderBrush" Value="{StaticResource NeonCyanBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Effect" Value="{StaticResource GlowCyanSoft}"/>
+    </Style>
+    <Style x:Key="GlassPanel" TargetType="Border">
+        <Setter Property="Background" Value="#DD0A0A1E"/>
+        <Setter Property="CornerRadius" Value="22"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Effect" Value="{StaticResource ShadowDeep}"/>
+    </Style>
+    <Style x:Key="PrimaryButton" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource GradDragon}"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Padding" Value="22,13"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="14" Padding="{TemplateBinding Padding}" Effect="{StaticResource ShadowSoft}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Effect" Value="{StaticResource GlowCyan}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SecondaryButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource NeonCyanBrush}"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Padding" Value="18,11"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{StaticResource NeonCyanBrush}" BorderThickness="1" CornerRadius="12" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#2200E5FF"/>
+                            <Setter TargetName="Bd" Property="Effect" Value="{StaticResource GlowCyanSoft}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+        <Setter Property="TextTransform" Value="Uppercase"/>
+        <Setter Property="Margin" Value="0,12,0,6"/>
+    </Style>
+    <Style x:Key="PageTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="28"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource GradDragon}"/>
+        <Setter Property="Margin" Value="0,0,0,8"/>
+    </Style>
+    <Style x:Key="PageSubtitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+    </Style>
+    <Style x:Key="StatCard" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource BgCardBrush}"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="18"/>
+        <Setter Property="Effect" Value="{StaticResource ShadowCard}"/>
+    </Style>
+</ResourceDictionary>

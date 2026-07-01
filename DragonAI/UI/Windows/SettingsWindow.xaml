@@ -1,0 +1,137 @@
+<Window x:Class="DragonAI.UI.Windows.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Impostazioni" Height="780" Width="720"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" AllowsTransparency="True" Background="Transparent">
+    <Border Style="{StaticResource GlassPanel}" Padding="0">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Margin="28,24,28,10">
+                <TextBlock Text="Impostazioni" FontSize="24" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                <TextBlock Text="Configura Dragon — alcune modifiche richiedono il riavvio" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="28,0,28,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="AI / MODELLI"/>
+                    <Border Style="{StaticResource StatCard}" Margin="0,0,0,14" Padding="14">
+                        <StackPanel>
+                            <TextBlock Text="Ollama URL" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="OllamaUrlBox" Margin="0,2,0,8"/>
+                            <TextBlock Text="Modello principale" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="BrainModelBox" Margin="0,2,0,8"/>
+                            <TextBlock Text="Modello coding" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="CodingModelBox" Margin="0,2,0,8"/>
+                            <TextBlock Text="Modello vision" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="VisionModelBox" Margin="0,2,0,8"/>
+                            <TextBlock Text="Modello embedding" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="EmbeddingModelBox" Margin="0,2,0,8"/>
+                            <TextBlock Text="Temperatura" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <Slider x:Name="TempSlider" Minimum="0" Maximum="2" Margin="0,2,0,8"/>
+                            <TextBlock Text="Max token" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="MaxTokensBox" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="CHIAVI API — 5 IA (le tue key)"/>
+                    <Border Style="{StaticResource StatCard}" Margin="0,0,0,14" Padding="14">
+                        <StackPanel>
+                            <TextBlock Text="Le 5 IA esterne vengono chiamate dal cervello Dragon. Inserisci le tue chiavi." Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                            <TextBlock Text="OpenAI" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="OpenAIKeyBox" Margin="0,2,0,8"/>
+                            <TextBlock Text="Claude (Anthropic)" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="ClaudeKeyBox" Margin="0,2,0,8"/>
+                            <TextBlock Text="DeepSeek" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="DeepSeekKeyBox" Margin="0,2,0,8"/>
+                            <TextBlock Text="Grok (xAI)" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="GrokKeyBox" Margin="0,2,0,8"/>
+                            <TextBlock Text="Gemini (Google)" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="GeminiKeyBox" Margin="0,2,0,8"/>
+                            <TextBlock Text="Google Vision (ricerca immagine inversa)" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="GoogleVisionKeyBox" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="MEMORIA"/>
+                    <Border Style="{StaticResource StatCard}" Margin="0,0,0,14" Padding="14">
+                        <StackPanel>
+                            <CheckBox x:Name="EnableSemanticCheck" Content="Memoria semantica" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <CheckBox x:Name="EnableReflectionCheck" Content="Riflessione memoria" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <TextBlock Text="Intervallo riflessione (min)" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,6,0,0"/>
+                            <TextBox x:Name="ReflectionIntervalBox" Margin="0,2,0,8"/>
+                            <TextBlock Text="Max ricordi" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="MaxMemoryBox" Margin="0,2,0,8"/>
+                            <TextBlock Text="Finestra di contesto" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                            <TextBox x:Name="ContextWindowBox" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="AGENTE"/>
+                    <Border Style="{StaticResource StatCard}" Margin="0,0,0,14" Padding="14">
+                        <StackPanel>
+                            <CheckBox x:Name="EnableAgentCheck" Content="Agent loop" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <CheckBox x:Name="EnableHallucinationCheck" Content="Rilevamento allucinazioni" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <CheckBox x:Name="EnableTotCheck" Content="Tree of Thought" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <CheckBox x:Name="EnableSelfHealingCheck" Content="Auto-riparazione" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <CheckBox x:Name="EnableEthicsCheck" Content="Guardrail etici" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <TextBlock Text="Max step agente" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,6,0,0"/>
+                            <TextBox x:Name="MaxStepsBox" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="AUTONOMIA"/>
+                    <Border Style="{StaticResource StatCard}" Margin="0,0,0,14" Padding="14">
+                        <StackPanel>
+                            <CheckBox x:Name="EnableAutonomyCheck" Content="Autonomia 360" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <CheckBox x:Name="EnableMultiAgentCheck" Content="Multi-agente" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <TextBlock Text="Max agenti paralleli" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,6,0,0"/>
+                            <TextBox x:Name="MaxParallelAgentsBox" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="ESECUZIONE"/>
+                    <Border Style="{StaticResource StatCard}" Margin="0,0,0,14" Padding="14">
+                        <StackPanel>
+                            <CheckBox x:Name="EnableCmdCheck" Content="Esecuzione cmd" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <CheckBox x:Name="EnableBrowserCheck" Content="Browser (Playwright)" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <CheckBox x:Name="EnableCodeCheck" Content="Esecuzione codice" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <TextBlock Text="Cartella di lavoro" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,6,0,0"/>
+                            <TextBox x:Name="WorkDirBox" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="INTERFACCIA"/>
+                    <Border Style="{StaticResource StatCard}" Margin="0,0,0,20" Padding="14">
+                        <StackPanel>
+                            <CheckBox x:Name="EnableAnimationsCheck" Content="Animazioni" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <CheckBox x:Name="EnableMarkdownCheck" Content="Rendering Markdown" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <CheckBox x:Name="ShowThinkingCheck" Content="Mostra passi di ragionamento" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3"/>
+                            <TextBlock Text="Tema" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,6,0,0"/>
+                            <ComboBox x:Name="ThemeCombo" Margin="0,2,0,0">
+                                <ComboBoxItem Content="Cosmic"/>
+                                <ComboBoxItem Content="Dark"/>
+                                <ComboBoxItem Content="Neon"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Grid Grid.Row="2" Margin="28,12,28,22">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <Button Content="Test Ollama" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="TestOllamaButton_Click"/>
+                    <Button Content="Ripristina default" Style="{StaticResource SecondaryButton}" Click="ResetDefaultsButton_Click"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Annulla" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="CancelButton_Click"/>
+                    <Button Content="Salva" Style="{StaticResource PrimaryButton}" Click="SaveButton_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

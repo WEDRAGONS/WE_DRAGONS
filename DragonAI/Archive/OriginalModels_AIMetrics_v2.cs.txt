@@ -1,0 +1,148 @@
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+namespace DragonAI.Models;
+
+/// <summary>Metriche per provider AI (OpenAI, Claude, Ollama, ecc.)</summary>
+public record AIMetrics
+{
+    public string Provider { get; set; } = "";
+    public int TotalCalls { get; set; }
+    public int SuccessCount { get; set; }
+    public int FailureCount { get; set; }
+    public double AvgLatencyMs { get; set; }
+    public double TotalCostUsd { get; set; }
+    public long TotalTokens { get; set; }
+    public DateTime LastCall { get; set; }
+    public bool IsHealthy { get; set; } = true;
+    public double SuccessRate => TotalCalls == 0 ? 0 : (double)SuccessCount / TotalCalls * 100;
+}
+
+/// <summary>Analisi di una memoria (importanza, emozione, topics)</summary>
+public class MemoryAnalysis
+{
+    public double Importance { get; set; } = 0.5;
+    public string Emotion { get; set; } = "neutro";
+    public List<string> Topics { get; set; } = new();
+}
+
+/// <summary>Notifica UI (record originale v2)</summary>
+public record Notification
+{
+    public string Title { get; set; } = "";
+    public string Message { get; set; } = "";
+    public NotificationType Type { get; set; }
+    public DateTime Timestamp { get; set; } = DateTime.Now;
+}
+
+/// <summary>Obiettivo di sessione (originale v2)</summary>
+public class Objective
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
+    public string Description { get; set; } = "";
+    public string Status { get; set; } = "active";
+    public int Priority { get; set; } = 5;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime? CompletedAt { get; set; }
+    // Compatibilità con ObjectiveEntry v5
+    public string StatusEmoji => Status switch
+    {
+        "completed" => "✅", "failed" => "❌",
+        "active" => "🔄", _ => "•"
+    };
+}
+
+/// <summary>Step di un piano (originale v2)</summary>
+public class PlanStep
+{
+    public int Order { get; set; }
+    public string Description { get; set; } = "";
+    public string Capability { get; set; } = "";
+    public string ExpectedOutput { get; set; } = "";
+    public List<string> Dependencies { get; set; } = new();
+    public bool RequiresVerification { get; set; } = true;
+    public double EstimatedConfidence { get; set; } = 0.85;
+}
+
+/// <summary>Azione di una sessione (originale v2) — corrisponde ad AgentStep v5</summary>
+public class SessionAction
+{
+    public int StepNumber { get; set; }
+    public string Description { get; set; } = "";
+    public string Input { get; set; } = "";
+    public string Output { get; set; } = "";
+    public string Status { get; set; } = "pending"; // pending | running | success | error
+    public DateTime Timestamp { get; set; } = DateTime.Now;
+    public TimeSpan Duration { get; set; }
+    public double Confidence { get; set; }
+    public List<string> VerificationChecks { get; set; } = new();
+    // Conversione bidirezionale con AgentStep v5
+    public AgentStep ToAgentStep() => new()
+    {
+        StepNumber = StepNumber,
+        Type       = Description,
+        Output     = Output,
+        Status     = Status,
+        Confidence = Confidence,
+        StartTime  = Timestamp,
+        EndTime    = Timestamp + Duration
+    };
+}
+
+/// <summary>Snapshot sistema (originale v2)</summary>
+public record SystemSnapshot
+{
+    public double MemoryMB { get; set; }
+    public int Threads { get; set; }
+    public double CpuUsage { get; set; }
+    public DateTime Timestamp { get; set; }
+    public static SystemSnapshot Capture()
+    {
+        var proc = System.Diagnostics.Process.GetCurrentProcess();
+        return new SystemSnapshot
+        {
+            MemoryMB  = proc.WorkingSet64 / 1024.0 / 1024.0,
+            Threads   = proc.Threads.Count,
+            Timestamp = DateTime.Now
+        };
+    }
+}
+
+/// <summary>
+/// Sessione di lavoro (originale v2) — corrisponde a DragonSession v5.
+/// Mantenuta per compatibilità con AgentLoop originale.
+/// </summary>
+public class WorkSession
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Goal { get; set; } = "";
+    public string OriginalRequest { get; set; } = "";
+    public SessionState State { get; set; } = SessionState.Planning;
+    public List<SessionAction> Actions { get; set; } = new();
+    public int CompletedSteps { get; set; }
+    public int TotalSteps { get; set; }
+    public string CurrentStep { get; set; } = "";
+    public double Progress { get; set; }
+    public string? PendingUserInput { get; set; }
+    public Dictionary<string, object> Context { get; set; } = new();
+    public string? FinalResult { get; set; }
+    public string? LastError { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime? CompletedAt { get; set; }
+    public DateTime LastUpdated { get; set; } = DateTime.Now;
+    // Conversione a DragonSession v5
+    public DragonSession ToDragonSession() => new()
+    {
+        Id        = Id,
+        Title     = Goal[..Math.Min(50, Goal.Length)],
+        Goal      = Goal,
+        State     = State,
+        CreatedAt = CreatedAt,
+        Progress  = Progress * 100
+    };
+}
+
+//
+
+
+──────────────────────────────────────────────────────────────────────────────
+// FILE: DragonAI/Services/HealthMonitorService.cs [v5]
+──────────────────────────────────────────────────────────────────────────────

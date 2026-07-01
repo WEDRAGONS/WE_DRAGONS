@@ -1,0 +1,122 @@
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+namespace DragonAI.Models;
+
+public record AIMetrics
+{
+    public string Provider        { get; set; } = "";
+    public int    TotalCalls      { get; set; }
+    public int    SuccessCount    { get; set; }
+    public int    FailureCount    { get; set; }
+    public double AvgLatencyMs    { get; set; }
+    public double TotalCostUsd    { get; set; }
+    public long   TotalTokens     { get; set; }
+    public DateTime LastCall      { get; set; }
+    public bool   IsHealthy       { get; set; } = true;
+    public double SuccessRate     => TotalCalls == 0 ? 0 : (double)SuccessCount / TotalCalls * 100;
+}
+
+public class MemoryAnalysis
+{
+    public double       Importance { get; set; } = 0.5;
+    public string       Emotion    { get; set; } = "neutro";
+    public List<string> Topics     { get; set; } = new();
+}
+
+public record Notification
+{
+    public string           Title     { get; set; } = "";
+    public string           Message   { get; set; } = "";
+    public NotificationType Type      { get; set; }
+    public DateTime         Timestamp { get; set; } = DateTime.Now;
+}
+
+public class Objective
+{
+    public string    Id          { get; set; } = Guid.NewGuid().ToString("N")[..8];
+    public string    Description { get; set; } = "";
+    public string    Status      { get; set; } = "active";
+    public int       Priority    { get; set; } = 5;
+    public DateTime  CreatedAt   { get; set; } = DateTime.Now;
+    public DateTime? CompletedAt { get; set; }
+    public string StatusEmoji => Status switch
+    {
+        "completed" => "✅", "failed" => "❌", "active" => "🔄", _ => "•"
+    };
+}
+
+public class PlanStep
+{
+    public int          Order                { get; set; }
+    public string       Description          { get; set; } = "";
+    public string       Capability           { get; set; } = "";
+    public string       ExpectedOutput       { get; set; } = "";
+    public List<string> Dependencies         { get; set; } = new();
+    public bool         RequiresVerification { get; set; } = true;
+    public double       EstimatedConfidence  { get; set; } = 0.85;
+}
+
+public class SessionAction
+{
+    public int          StepNumber         { get; set; }
+    public string       Description        { get; set; } = "";
+    public string       Input              { get; set; } = "";
+    public string       Output             { get; set; } = "";
+    public string       Status             { get; set; } = "pending";
+    public DateTime     Timestamp          { get; set; } = DateTime.Now;
+    public TimeSpan     Duration           { get; set; }
+    public double       Confidence         { get; set; }
+    public List<string> VerificationChecks { get; set; } = new();
+    public AgentStep ToAgentStep() => new()
+    {
+        StepNumber = StepNumber, Type = Description, Output = Output,
+        Status = Status, Confidence = Confidence,
+        StartTime = Timestamp, EndTime = Timestamp + Duration
+    };
+}
+
+public record SystemSnapshot
+{
+    public double   MemoryMB  { get; set; }
+    public int      Threads   { get; set; }
+    public double   CpuUsage  { get; set; }
+    public DateTime Timestamp { get; set; }
+    public static SystemSnapshot Capture()
+    {
+        var p = Process.GetCurrentProcess();
+        return new()
+        {
+            MemoryMB  = p.WorkingSet64 / 1024.0 / 1024.0,
+            Threads   = p.Threads.Count,
+            Timestamp = DateTime.Now
+        };
+    }
+}
+
+public class WorkSession
+{
+    public string     Id              { get; set; } = Guid.NewGuid().ToString("N");
+    public string     Goal            { get; set; } = "";
+    public string     OriginalRequest { get; set; } = "";
+    public SessionState State         { get; set; } = SessionState.Planning;
+    public List<SessionAction> Actions{ get; set; } = new();
+    public int        CompletedSteps  { get; set; }
+    public int        TotalSteps      { get; set; }
+    public string     CurrentStep     { get; set; } = "";
+    public double     Progress        { get; set; }
+    public string?    PendingUserInput{ get; set; }
+    public Dictionary<string, object> Context { get; set; } = new();
+    public string?    FinalResult     { get; set; }
+    public string?    LastError       { get; set; }
+    public DateTime   CreatedAt       { get; set; } = DateTime.Now;
+    public DateTime?  CompletedAt     { get; set; }
+    public DateTime   LastUpdated     { get; set; } = DateTime.Now;
+    public DragonSession ToDragonSession() => new()
+    {
+        Id = Id, Title = Goal[..Math.Min(50, Goal.Length)],
+        Goal = Goal, State = State, CreatedAt = CreatedAt,
+        Progress = Progress * 100
+    };
+}
+
+
+// ════════════════════════════════════════════════════════════════════════════

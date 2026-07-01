@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <assemblyIdentity version="3.0.0.0" name="DragonAI.StarEdition"/>
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
+    <security>
+      <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a
+
+    // ── Metodi aggiuntivi v5 ──────────────────────────────────────
+    private void AppendOutput(string msg)
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (FindName("OutputBox") is System.Windows.Controls.TextBox box)
+            {
+                box.AppendText($"[{DateTime.Now:HH:mm:ss}] {msg}\n");
+                box.ScrollToEnd();
+            }
+        });
+    }
+
+    private static string GetTypeEmoji(ToolType type) => type switch
+    {
+        ToolType.BuiltIn => "⚙️", ToolType.OpenClaw => "🦾",
+        ToolType.Plugin => "🔌", ToolType.RemoteMcp => "🌐",
+        ToolType.NativeFunction => "🔧", _ => "•"
+    }
+
+    private void InitializeComponent() { }
+
+    private void LoadTools(string filter = "")
+    {
+        _toolList.Clear();
+        var tools = string.IsNullOrEmpty(filter) ? _registry.Tools : _registry.SearchTools(filter);
+        foreach (var t in tools)
+            _toolList.Add(new ToolVM
+            {
+                Name = t.Name, Description = t.Description,
+                Category = t.Category, Type = t.Type.ToString(),
+                TypeEmoji = GetTypeEmoji(t.Type),
+                UsageCount = t.UsageCount.ToString("N0"),
+                SuccessRate = $"{t.SuccessRate:P1}",
+                AvgLatency = $"{t.AvgLatencyMs:F1}ms",
+                IsEnabled = t.IsEnabled,
+                LastUsed = t.LastUsed == DateTime.MinValue ? "mai" : t.LastUsed.ToString("dd/MM HH:mm"),
+                Version = t.Version
+            });
+
+        if (FindName("ToolCountLabel") is System.Windows.Controls.Label lbl)
+            lbl.Content = $"{_toolList.Count} tool";
+    }
+
+    private async void RescanButton_Click(object sender, RoutedEventArgs e)
+    {
+        AppendOutput("🔍 Scansione OpenClaw...");
+        await _registry.ScanOpenClawAsync();
+        LoadTools();
+        AppendOutput($"✅ Trovati {_registry.Tools.Count} tool");
+    }
+
+    private async void RunToolButton_Click(object sender, RoutedEventArgs e)
+    {
+        var selectedTool = (FindName("ToolListView") as System.Windows.Controls.ListView)
+            ?.SelectedItem as ToolVM;
+        if (selectedTool == null) return;
+
+        var input = (FindName("ToolInputBox") as System.Windows.Controls.TextBox)?.Text?.Trim() ?? "";
+        AppendOutput($"🦾 Esecuzione [{selectedTool.Name}]: {input[..Math.Min(50, input.Length)]}...");
+
+        var result = await _dispatcher.DispatchAsync(selectedTool.Name, input);
+        AppendOutput(result.IsSuccess
+            ? $"✅ [{selectedTool.Name}] ({result.Duration.TotalMilliseconds:F0}ms):\n{result.Output}"
+            : $"❌ [{selectedTool.Name}] Errore:\n{result.Error}");
+    }
+
+    private void SearchBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        var txt = (sender as System.Windows.Controls.TextBox)?.Text?.Trim();
+        LoadTools(txt ?? "");
+    }
+}" />
+    </application>
+  </compatibility>
+</assembly>
+
+// ── Classi aggiuntive v5 ──────────────────────────────────────────
+public class ToolVM
+{
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string Category { get; set; } = "";
+    public string Type { get; set; } = "";
+    public string TypeEmoji { get; set; } = "";
+    public string UsageCount { get; set; } = "";
+    public string SuccessRate { get; set; } = "";
+    public string AvgLatency { get; set; } = "";
+    public bool IsEnabled { get; set; }
+    public string LastUsed { get; set; } = "";
+    public string Version { get; set; } = "";
+    public string EnabledIcon => IsEnabled ? "✅" : "❌";
+}
+
+
+══════════════════════════════════════════════════════════════════════════════
+// ★★★ FILE V5 — Aggiunti dalle migliorie (non nell'originale v2) ★★★
+══════════════════════════════════════════════════════════════════════════════
+
+
+──────────────────────────────────────────────────────────────────────────────
+// FILE: DragonAI/Models/OriginalModels.cs [v5]
+──────────────────────────────────────────────────────────────────────────────

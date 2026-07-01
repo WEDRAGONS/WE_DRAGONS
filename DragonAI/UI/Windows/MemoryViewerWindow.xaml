@@ -1,0 +1,167 @@
+<Window x:Class="DragonAI.UI.Windows.MemoryViewerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Memoria Cognitiva" Height="820" Width="1180"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" AllowsTransparency="True" Background="Transparent">
+    <Border Style="{StaticResource GlassPanel}" Padding="0">
+        <Grid Margin="26,22,26,22">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <DockPanel Grid.Row="0">
+                <StackPanel DockPanel.Dock="Left">
+                    <TextBlock Text="🧠 Memoria Cognitiva" FontSize="24" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    <TextBlock x:Name="MemoryCountLabel" Text="0 ricordi" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Consolida" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ConsolidateButton_Click"/>
+                    <Button Content="Rifletti ora" Style="{StaticResource PrimaryButton}" Click="TriggerReflectionButton_Click"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Barra ricerca -->
+            <Grid Grid.Row="1" Margin="0,16,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="SearchBox" Grid.Column="0" Height="38" VerticalContentAlignment="Center"
+                         FontSize="13" Padding="10,0"/>
+                <Button Grid.Column="1" Content="Cerca" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="SearchButton_Click"/>
+            </Grid>
+
+            <!-- Statistiche -->
+            <WrapPanel Grid.Row="2" Margin="0,0,0,14">
+                <Border Style="{StaticResource StatCard}" Margin="0,0,10,10" Width="150">
+                    <StackPanel>
+                        <TextBlock Text="TOTALE" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="StatsTotalLabel" Text="–" FontSize="22" FontWeight="Bold" Foreground="{StaticResource NeonCyanBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,10,10" Width="150">
+                    <StackPanel>
+                        <TextBlock Text="CONSOLIDATI" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="StatsConsolidatedLabel" Text="–" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,10,10" Width="150">
+                    <StackPanel>
+                        <TextBlock Text="EPISODICI" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="StatsEpisodicLabel" Text="–" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,10,10" Width="150">
+                    <StackPanel>
+                        <TextBlock Text="SEMANTICI" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="StatsSemanticLabel" Text="–" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,10,10" Width="150">
+                    <StackPanel>
+                        <TextBlock Text="WORKING" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="StatsWorkingLabel" Text="–" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,10,10" Width="150">
+                    <StackPanel>
+                        <TextBlock Text="IMP. MEDIA" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="StatsAvgImpLabel" Text="–" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,10,10" Width="150">
+                    <StackPanel>
+                        <TextBlock Text="NODI GRAFO" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="StatsGraphLabel" Text="–" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,10,10" Width="150">
+                    <StackPanel>
+                        <TextBlock Text="INSIGHTS" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="StatsInsightsLabel" Text="–" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,10,10" Width="150">
+                    <StackPanel>
+                        <TextBlock Text="INDEX SEM." FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="StatsIndexLabel" Text="–" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+
+            <!-- Due colonne: ricordi | insights -->
+            <Grid Grid.Row="3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*"/>
+                    <ColumnDefinition Width="2*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Ricordi recenti -->
+                <Border Grid.Column="0" Style="{StaticResource StatCard}" Margin="0,0,8,0" Padding="12">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="RICORDI" Style="{StaticResource SectionTitle}"/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="EntriesList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#1AFFFFFF" CornerRadius="8" Padding="10" Margin="0,0,0,6">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Left" Text="{Binding Role}" FontWeight="Bold" FontSize="11" Foreground="{StaticResource NeonCyanBrush}"/>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Timestamp}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right"/>
+                                                    <TextBlock Text="{Binding Type}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,0,0"/>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Content}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,4,0,4"/>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Left" Text="{Binding ImportanceBar}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource NeonPurpleBrush}"/>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding AccessCount, StringFormat='👁 {0}'}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right"/>
+                                                    <TextBlock Text="{Binding Topics}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="10,0,0,0" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+                <!-- Insights -->
+                <Border Grid.Column="1" Style="{StaticResource StatCard}" Margin="8,0,0,0" Padding="12">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top">
+                            <TextBlock DockPanel.Dock="Left" Text="INSIGHTS" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock x:Name="ReflectionStatusLabel" DockPanel.Dock="Right" Text="" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="InsightsList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#1AFFFFFF" CornerRadius="8" Padding="10" Margin="0,0,0,6">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Left" Text="{Binding TypeEmoji}" FontSize="14"/>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Confidence}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right"/>
+                                                    <TextBlock Text="{Binding Priority}" FontSize="10" Foreground="{StaticResource NeonPurpleBrush}" Margin="6,0,0,0"/>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,4,0,2"/>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Left" Text="{Binding Tags}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding CreatedAt}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right"/>
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
