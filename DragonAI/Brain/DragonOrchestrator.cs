@@ -22,19 +22,27 @@ public class DragonOrchestrator
     private readonly PersonalityEngine _personality;
     private readonly SessionManager _sessions;
     private readonly LoggingService _log;
+    private readonly Metacognition? _metacognition;
+    private readonly NexoConnectome? _connectome;
 
     public DragonOrchestrator(
         DragonConversationGate gate, IntentClassifier intent, OpenClawDispatcher claw,
         AutonomyEngine autonomy, FullAutonomousAgent full, AdvancedShell shell, CodeExecutor code,
         ParallelAIEngine ai, RealtimeVisionService vision, PersonalityEngine personality,
-        SessionManager sessions, LoggingService log)
+        SessionManager sessions, LoggingService log,
+        Metacognition? metacognition = null, NexoConnectome? connectome = null)
     {
         _gate = gate; _intent = intent; _claw = claw; _autonomy = autonomy; _full = full;
         _shell = shell; _code = code; _ai = ai; _vision = vision; _personality = personality;
-        _sessions = sessions; _log = log;
+        _sessions = sessions; _log = log; _metacognition = metacognition; _connectome = connectome;
     }
 
     public bool IsActive => _gate.IsActive;
+
+    // Risponde in linguaggio chiaro a "cosa sai/non sai/stai facendo e perché" — lo stesso
+    // modello di sé usato dal nucleo (DragonBrainOS), richiamabile anche da questa pipeline.
+    public Task<string> ExplainSelfAsync(string? about = null)
+        => _metacognition != null ? _metacognition.ExplainAsync(about) : Task.FromResult("Metacognizione non ancora collegata.");
 
     /// <summary>Avvia un task in background con l'autonomia (per "full").</summary>
     public Task RunBackgroundAsync(string goal) => _autonomy.StartTaskAsync(goal, "");
@@ -91,8 +99,27 @@ public class DragonOrchestrator
             try { context = "Visione autonoma:\n" + (await _vision.AutoVisionAsync(message, ct)).ToReport(); reply.ToolsUsed.Add("vision"); }
             catch { }
         }
+
+        // Il Connettoma fonde memoria episodica, fatti e note del vault in un solo
+        // attraversamento: qui diventa contesto aggiuntivo per la chat, non tre ricerche separate.
+        if (_connectome != null)
+        {
+            try
+            {
+                var assoc = await _connectome.AssociateAsync(message, 4);
+                if (assoc.Nodes.Count > 0) { context += "\nMemoria associata:\n" + assoc.Explain(); reply.ToolsUsed.Add("connectome"); }
+            }
+            catch (Exception ex) { _log.Warn($"[Dragon] Connettoma non consultabile: {ex.Message}"); }
+        }
+
         try { reply.Text = await _ai.AskAllAndSynthesizeAsync($"{system}\n\n{message}", context, 2); }
         catch (Exception ex) { _log.Error(ex.Message); reply.Text = "Ho avuto un intoppo momentaneo, riprova."; }
+
+        // Metacognizione reale: se la fiducia è bassa o il rischio di allucinazione noto è alto,
+        // il cervello lo dichiara invece di presentare la risposta come certa.
+        if (_metacognition?.ShouldFlagUncertainty(intent.Confidence) == true)
+            reply.Text += "\n\n(Nota: non sono pienamente sicuro di questa risposta — chiedimi di approfondire se serve.)";
+
         return reply;
     }
 

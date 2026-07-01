@@ -39,6 +39,8 @@ public class DragonBrainOS
     private readonly GlobalWorkspace? _workspace;
     private readonly NeuralBus? _neuralBus;
     private readonly SynapticCortex? _synapses;
+    private readonly NexoConnectome? _connectome;
+    private readonly Metacognition? _metacognition;
 
 
     public double AvgLatencyMs => _tel.GetAll().Values.Any() ? _tel.GetAll().Values.Average(m => m.AvgLatencyMs) : 0;
@@ -53,7 +55,8 @@ public class DragonBrainOS
         ConfidenceEngine confidence, ContextCompressor? compressor, MultiModelRouter router,
         JsonRepairService jsonRepair, MemoryReflectionEngine reflection, AdvancedReasoningEngine reasoning,
         AntigravityCore? antigravity = null, ObsidianVault? vault = null, NexoBrain? nexo = null,
-        GlobalWorkspace? workspace = null, NeuralBus? neuralBus = null, SynapticCortex? synapses = null)
+        GlobalWorkspace? workspace = null, NeuralBus? neuralBus = null, SynapticCortex? synapses = null,
+        NexoConnectome? connectome = null, Metacognition? metacognition = null)
     {
         _cfg = cfg; _parallel = parallel; _memory = memory; _claw = claw; _tools = tools;
         _tel = tel; _notify = notify; _log = log;
@@ -64,9 +67,14 @@ public class DragonBrainOS
         _confidence = confidence; _compressor = compressor; _router = router; _jsonRepair = jsonRepair;
         _reflection = reflection; _reasoning = reasoning;
         _antigravity = antigravity; _vault = vault; _nexo = nexo; _workspace = workspace; _neuralBus = neuralBus;
-        _synapses = synapses;
+        _synapses = synapses; _connectome = connectome; _metacognition = metacognition;
         _ollama = new HttpClient { BaseAddress = new Uri(cfg.OllamaUrl), Timeout = cfg.BrainTimeout };
     }
+
+    // Risponde in linguaggio chiaro a "cosa so, cosa non so, cosa sto facendo, perché" —
+    // il modello di sé unico del cervello, mai simulato: legge sempre i motori reali.
+    public Task<string> ExplainSelfAsync(string? aboutQuery = null)
+        => _metacognition != null ? _metacognition.ExplainAsync(aboutQuery) : Task.FromResult("Metacognizione non ancora collegata.");
 
     // Avvia i sottosistemi di background dei pilastri (job nervosi di Nexo, scheduler di
     // Antigravity). Va richiamato una volta all'avvio dell'app, dopo la costruzione del DI.
@@ -76,6 +84,8 @@ public class DragonBrainOS
         _antigravity?.StartBackgroundSystems();
         if (_synapses != null)
             _log.Info($"[BrainOS] Corteccia sinaptica attiva: {_synapses.Architecture} · {_synapses.ParameterCount:N0} parametri");
+        if (_connectome != null)
+            _log.Info($"[BrainOS] Connettoma attivo: {_connectome.NodeCount} nodi, {_connectome.EdgeCount} sinapsi");
         _log.Info("[BrainOS] Sottosistemi del cervello (Antigravity/Obsidian/Nexo/Sinapsi) avviati");
     }
 
@@ -88,7 +98,9 @@ public class DragonBrainOS
         SynapticParameters = _synapses?.ParameterCount ?? 0,
         SynapticArchitecture = _synapses?.Architecture ?? "",
         SynapticTrainSteps = _synapses?.TrainSteps ?? 0,
-        SynapticRecentLoss = _synapses?.RecentLoss ?? -1
+        SynapticRecentLoss = _synapses?.RecentLoss ?? -1,
+        ConnectomeNodes = _connectome?.NodeCount ?? 0,
+        ConnectomeEdges = _connectome?.EdgeCount ?? 0
     };
 
 
@@ -148,6 +160,7 @@ public class DragonBrainOS
     private KnowledgeGraphEngine? _graph;
     private KnowledgeGraphEngine Graph => _graph ??= new KnowledgeGraphEngine(_cfg, _log);
     private readonly HashSet<string> _trackedGoals = new(StringComparer.OrdinalIgnoreCase);
+    private ConnectomeAssociation? _lastAssociation; // ultimo attraversamento del Connettoma, per il rinforzo hebbiano a fine richiesta
 
     public async Task<string> ProcessAsync(string userMessage)
     {
@@ -268,6 +281,12 @@ public class DragonBrainOS
         // dato sui segnali di INGRESSO con la qualità REALE della risposta ottenuta — la stessa
         // plasticità che ha guidato la decisione, ora corretta dall'esito effettivo.
         _synapses?.Learn(brainSignal, qualita);
+
+        // Rinforzo hebbiano del Connettoma: i nodi di memoria, fatti e note che hanno
+        // contribuito a QUESTA risposta vedono le proprie sinapsi rafforzate se la risposta
+        // si è rivelata buona, indebolite se scarsa — il grafo impara quali associazioni contano.
+        if (_connectome != null && _lastAssociation != null)
+            _connectome.Reinforce(_lastAssociation.Nodes.Select(n => n.Id), qualita);
 
         if (_nexo != null)
             await _nexo.RememberAsync($"Q: {userMessage}\nA: {risposta}", "assistant", source: "chat", importance: 0.55, declaredConfidence: intent.Confidence);
@@ -537,31 +556,21 @@ public class DragonBrainOS
         var objs = await _objectives.GetActiveAsync();
         if (objs.Any()) ctx += "\nObiettivi attivi:\n" + _objectives.GetSummary(objs);
 
-        // Memoria a lungo termine di Nexo: ricordi riordinati per salienza effettiva
-        // (importanza che decade nel tempo) e fiducia, non solo per pertinenza testuale.
-        if (_nexo != null && _cfg.EnableNexoBrain)
+        // Il Connettoma è l'unico punto di accesso alla memoria a lungo termine: un solo
+        // attraversamento del grafo, non tre ricerche separate (Nexo, vault, fatti) presentate
+        // una dopo l'altra. I nodi attivati portano già la loro provenienza e il loro peso.
+        if (_connectome != null && _cfg.EnableNexoConnectome)
         {
             try
             {
-                var ranked = await _nexo.RecallAsync(query, 5);
-                if (ranked.Any())
-                    ctx += "\nRicordi rilevanti (Nexo):\n" + string.Join("\n",
-                        ranked.Select(r => $"- (salienza {r.EffectiveSalience:F2}, fiducia {r.TrustScore:F2}) {r.Memory.Content}"));
+                var association = await _connectome.AssociateAsync(query, 8);
+                if (association.Nodes.Count > 0)
+                {
+                    ctx += "\nMemoria associata (Connettoma):\n" + association.Explain();
+                    _lastAssociation = association;
+                }
             }
-            catch (Exception ex) { _log.Warn($"[BrainOS] Richiamo Nexo fallito: {ex.Message}"); }
-        }
-
-        // Note collegate nel vault Obsidian: la memoria narrativa/ispezionabile a lungo termine.
-        if (_vault != null && _cfg.EnableObsidianVault)
-        {
-            try
-            {
-                var notes = await _vault.SearchAsync(query, 3);
-                if (notes.Any())
-                    ctx += "\nNote collegate (Obsidian):\n" + string.Join("\n",
-                        notes.Select(n => $"- [[{n.Title}]]: {n.Content[..Math.Min(140, n.Content.Length)]}"));
-            }
-            catch (Exception ex) { _log.Warn($"[BrainOS] Ricerca nel vault fallita: {ex.Message}"); }
+            catch (Exception ex) { _log.Warn($"[BrainOS] Attraversamento del Connettoma fallito: {ex.Message}"); }
         }
 
         // Riflessioni recenti
@@ -580,13 +589,19 @@ public class DragonBrainOS
         // Scena dal vivo: se gli occhi reattivi sono attivi, includi lo stato del mondo percepito
         if (_reactiveCache != null && Reactive.Running)
             ctx += "\nScena attuale: " + World.Describe();
-        try
+
+        // Fallback SOLO quando il Connettoma non è attivo: senza di esso i fatti strutturati
+        // non avrebbero altrimenti nessuna via per entrare nel contesto.
+        if (_connectome == null || !_cfg.EnableNexoConnectome)
         {
-            var facts = await Graph.QueryAsync(limit: 6);
-            if (facts.Any())
-                ctx += "\nFatti noti:\n" + string.Join("\n", facts.Select(f => $"- {f.Subject} {f.Predicate} {f.Object}"));
+            try
+            {
+                var facts = await Graph.QueryAsync(limit: 6);
+                if (facts.Any())
+                    ctx += "\nFatti noti:\n" + string.Join("\n", facts.Select(f => $"- {f.Subject} {f.Predicate} {f.Object}"));
+            }
+            catch { }
         }
-        catch { }
 
         return ctx;
     }
@@ -995,4 +1010,6 @@ public class BrainPillarsStatus
     public string SynapticArchitecture { get; init; } = "";
     public long SynapticTrainSteps { get; init; }
     public double SynapticRecentLoss { get; init; }
+    public int ConnectomeNodes { get; init; }
+    public int ConnectomeEdges { get; init; }
 }

@@ -195,4 +195,12 @@ public record DragonConfig
     public bool EnableSynapticCortex { get; set; } = true;
     public double SynapticLearningRate { get; set; } = 0.01;
     public string SynapticWeightsPath { get; set; } = "";
+
+    // === NEXO CONNECTOME — grafo unico che fonde memoria, fatti e note in un solo substrato ===
+    public bool EnableNexoConnectome { get; set; } = true;
+    public int ConnectomeSpreadingDepth { get; set; } = 3;        // passi di propagazione dell'attivazione
+    public double ConnectomeMinEdgeWeight { get; set; } = 0.08;   // sinapsi sotto questo peso non propagano
+
+    // === METACOGNIZIONE UNIFICATA — il cervello osserva se stesso in un solo modello ===
+    public bool EnableUnifiedMetacognition { get; set; } = true;
 }

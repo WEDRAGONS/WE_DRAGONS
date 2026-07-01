@@ -216,11 +216,12 @@ public partial class App : Application
         sc.AddSingleton<PersonalityEngine>();
         sc.AddSingleton<EthicsGuardEngine>();
 
-        // ── Brain/Metacognition — auto-monitoraggio ──────────────────────────
+        // ── Brain/Metacognition — auto-monitoraggio, unificato in un solo modello di sé ──
         sc.AddSingleton<SelfHealingEngine>();
         sc.AddSingleton<AuditLogger>();
         sc.AddSingleton<ContextualBandit>();
         sc.AddSingleton<MetaLearningEngine>();
+        sc.AddSingleton<Metacognition>();
 
         // ── Brain/Executive — pianificazione e ragionamento ──────────────────
         sc.AddSingleton<AdvancedReasoningEngine>();
@@ -233,10 +234,12 @@ public partial class App : Application
         sc.AddSingleton<KnowledgeGraphEngine>();
         sc.AddSingleton<ObsidianVault>();
 
-        // ── Brain/Nexo — memoria persistente, oblio, fiducia ─────────────────
+        // ── Brain/Nexo — memoria persistente, oblio, fiducia, e il Connettoma che la fonde
+        //    con i fatti strutturati e le note del vault in un solo grafo ───────────────────
         sc.AddSingleton<CognitiveMemory>();
         sc.AddSingleton<MemoryReflectionEngine>();
         sc.AddSingleton<NexoBrain>();
+        sc.AddSingleton<NexoConnectome>();
 
         // ── Brain/Antigravity — sistema esecutivo/agentico ───────────────────
         sc.AddSingleton<ToolRegistry>();

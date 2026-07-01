@@ -3,18 +3,22 @@
 Questo documento descrive `Brain/`, il nucleo cognitivo che collega l'intera applicazione.
 Non è un changelog: descrive l'architettura così com'è.
 
-## Principio organizzativo
+## Principio organizzativo — fusione, non integrazione
 
 `Brain/` è organizzato come un cervello biologico: regioni specializzate, ciascuna con una
 propria responsabilità, coordinate da un nucleo che decide cosa merita attenzione e azione
 in un dato istante. Tre regioni — Antigravity, Obsidian, Nexo — sono i pilastri avanzati,
-ciascuno modellato sulle capacità documentate di un sistema reale del mondo dell'AI agentica:
+ciascuno modellato sulle capacità documentate di un sistema reale del mondo dell'AI agentica.
+Non convivono come tre strumenti che si passano dati a vicenda: condividono lo stesso grafo di
+memoria (`NexoConnectome`), lo stesso modello di sé (`Metacognition`) e lo stesso ciclo
+cognitivo (`DragonBrainOS.ProcessAsync`). Una richiesta che entra nel cervello attraversa un
+solo grafo unificato — mai tre ricerche separate presentate una dopo l'altra.
 
 | Pilastro | Ispirato a | Capacità chiave portate nel cervello |
 |---|---|---|
 | **Antigravity** | Google Antigravity (piattaforma di sviluppo agentic) | architettura a tre superfici (editor/agenti/terminale), sotto-agenti dinamici, task schedulati, gestione asincrona |
-| **Obsidian** | Obsidian (app di note locali) | vault markdown locale, link bidirezionali `[[wikilink]]`, backlink, grafo della conoscenza |
-| **Nexo Brain** | Nexo Brain (runtime di memoria condivisa per agenti AI) | memoria persistente, RAG semantico, oblio naturale, guardia metacognitiva, trust scoring, job di manutenzione recovery-aware |
+| **Obsidian** | Obsidian (app di note locali) | vault markdown locale, link bidirezionali `[[wikilink]]`, backlink, grafo della conoscenza — diventato il Connettoma |
+| **Nexo Brain** | Nexo Brain (runtime di memoria condivisa per agenti AI) | memoria persistente, RAG semantico, oblio naturale, guardia metacognitiva, trust scoring, job di manutenzione recovery-aware — il nucleo attorno a cui gli altri due si organizzano |
 
 ## Mappa delle regioni
 
@@ -44,7 +48,9 @@ Brain/
 │   ├── KnowledgeGraphEngine.cs   grafo di fatti soggetto-predicato-oggetto (SQLite)
 │   └── SemanticMemoryEngine.cs   ricerca per similarità semantica (embedding)
 │
-├── Nexo/                    SISTEMA NERVOSO PERSISTENTE — memoria, oblio, fiducia
+├── Nexo/                    SISTEMA NERVOSO PERSISTENTE — memoria, oblio, fiducia, IL NUCLEO
+│   ├── NexoConnectome.cs         il grafo UNICO: fonde memoria episodica, fatti strutturati e
+│   │                              note del vault in un solo attraversamento (spreading activation)
 │   ├── NexoBrain.cs              runtime unificato: remember/recall con guardia + trust
 │   ├── ForgettingCurve.cs        curva di Ebbinghaus continua, ripetizione dilazionata
 │   ├── TrustScorer.cs            punteggio di fiducia per fonte/corroborazione/coerenza
@@ -73,7 +79,9 @@ Brain/
 ├── Limbic/                   VALORI ED EMOZIONE
 │   ├── PersonalityEngine.cs, EthicsGuardEngine.cs
 │
-├── Metacognition/             AUTO-MONITORAGGIO — il cervello osserva se stesso
+├── Metacognition/             AUTO-MONITORAGGIO — il cervello osserva se stesso, IN UN SOLO MODELLO
+│   ├── Metacognition.cs          il modello di sé unico: "cosa so, cosa non so, cosa sto facendo,
+│   │                              perché" — fonde tutti i motori sottostanti in una sola risposta
 │   ├── ConfidenceEngine.cs, HallucinationDetector.cs, SelfHealingEngine.cs, MetaLearningEngine.cs
 │   ├── AuditLogger.cs
 │   └── Verification/             CrossVerifier, OutputVerifier, QualityGate
@@ -102,6 +110,46 @@ Gli occhi di Dragon lavorano su due stadi, ciascuno con lo strumento giusto per 
 Il risultato confluisce nell'`ObjectTracker` (identità stabile, velocità, predizione) e nel
 `WorldModel`, che ora porta anche `RawMotionRatio`/`OpticalFlowMagnitude`: il cervello sa
 "qualcosa si muove" anche nei fotogrammi in cui RF-DETR non gira.
+
+## Il Connettoma: un solo grafo, non tre fonti separate
+
+`Brain/Nexo/NexoConnectome.cs` è il punto in cui Obsidian, Nexo e la conoscenza strutturata
+smettono di essere tre archivi distinti interrogati in sequenza e diventano nodi dello stesso
+grafo. Non introduce un quarto formato di persistenza: legge e scrive attraverso le fonti già
+esistenti (`CognitiveMemory` su SQLite, `KnowledgeGraphEngine` su SQLite, `ObsidianVault` su
+file `.md`) — è la vista unificata su quei dati, non un archivio in più.
+
+- **Nodi**: ogni ricordo episodico, fatto strutturato o nota del vault diventa un
+  `ConnectomeNode` nella stessa forma, indipendentemente dalla fonte.
+- **Sinapsi**: i `[[wikilink]]` del vault, i fatti che condividono lo stesso soggetto, e i nodi
+  che condividono contenuto (per sovrapposizione lessicale) diventano `ConnectomeEdge` pesati —
+  collegamenti reali, non semplici puntatori.
+- **Attraversamento** (`AssociateAsync`): propagazione dell'attivazione (*spreading activation*,
+  Collins & Loftus 1975 — il modello classico della memoria associativa umana). L'attivazione
+  parte dai nodi che la query tocca direttamente e si diffonde ai vicini attraverso le sinapsi,
+  attenuata ad ogni passo. Il risultato è un solo elenco ordinato per attivazione, con la prova
+  esplicita — nodo per nodo — di cosa ha portato a quella risposta (`ConnectomeAssociation.Explain()`).
+  `DragonBrainOS.BuildContextAsync` e `DragonOrchestrator.ChatAsync` fanno UN solo attraversamento,
+  non tre ricerche separate presentate una dopo l'altra.
+- **Rinforzo hebbiano** (`Reinforce`): dopo che il `QualityGate` misura la qualità reale della
+  risposta, le sinapsi fra i nodi che hanno contribuito si rafforzano se la risposta era buona,
+  si indeboliscono se scarsa — la stessa plasticità già usata da `NeuralBus` e `SynapticNetwork`,
+  qui applicata al grafo associativo. Le sinapsi apprese persistono su disco fra le sessioni.
+- **Vista a grafo** (`GetGraphSnapshot`): non un pannello estetico, la rappresentazione diretta
+  e navigabile della topologia reale del Connettoma.
+
+## Metacognizione: un solo modello di sé
+
+`Brain/Metacognition/Metacognition.cs` unifica `ConfidenceEngine`, `HallucinationDetector`,
+`SelfHealingEngine`, `MetaLearningEngine` e `AuditLogger` — nessuno rimosso, nessuno riscritto —
+in un solo modello di sé interrogabile con una domanda sola. `GetSelfModel()` misura (non
+dichiara) confidenza media, tasso di rischio allucinazione, affidabilità dell'auto-guarigione,
+strategia migliore osservata, e — collegata alla corteccia sinaptica e al Connettoma — anche
+i loro parametri e la loro topologia. `ExplainAsync(query)` risponde in linguaggio chiaro a
+cosa so, cosa non so, cosa sto facendo e perché, ancorando la risposta a nodi specifici del
+Connettoma quando è passata una query. `ShouldFlagUncertainty` è il verdetto rapido usato in
+linea da `DragonOrchestrator` per dichiarare l'incertezza invece di presentare una risposta
+come certa quando non lo è.
 
 ## Corteccia sinaptica: una rete neurale reale
 
@@ -132,9 +180,9 @@ Il risultato confluisce nell'`ObjectTracker` (identità stabile, velocità, pred
 1. **Percezione** — l'`IntentClassifier` interpreta il messaggio; la richiesta entra in
    competizione nel `GlobalWorkspace` insieme a tutto ciò che le altre regioni stanno
    proponendo in quell'istante.
-2. **Contesto** — `BuildContextAsync` unisce memoria recente, obiettivi attivi, riflessioni,
-   ricordi di Nexo (riordinati per salienza effettiva e fiducia) e note collegate del vault
-   Obsidian.
+2. **Contesto** — `BuildContextAsync` interroga il `NexoConnectome` in un solo attraversamento
+   (memoria, fatti e note del vault come un solo grafo, non tre ricerche separate), più obiettivi
+   attivi e riflessioni recenti.
 3. **Comprensione** — il cervello locale (Ollama) ragiona, eventualmente con Tree-of-Thought,
    e la richiesta passa per lo schema *cervello → 5 IA esterne → cervello*: i 5 IA (OpenAI,
    Claude, DeepSeek, Grok, Gemini) sono un surplus di pareri, non un sostituto — è sempre il
@@ -147,7 +195,9 @@ Il risultato confluisce nell'`ObjectTracker` (identità stabile, velocità, pred
    (QualityGate) ed eventuale verifica incrociata.
 6. **Consolidamento** — la risposta passa da `NexoBrain.RememberAsync` (guardia metacognitiva
    + trust scoring) prima di diventare un ricordo persistente; gli obiettivi complessi
-   diventano anche una nota durevole nel vault Obsidian.
+   diventano anche una nota durevole nel vault Obsidian; le sinapsi del Connettoma fra i nodi
+   usati per questa risposta si rinforzano o si indeboliscono in base alla qualità osservata;
+   la corteccia sinaptica fa un passo di apprendimento sullo stesso esito.
 
 ## Sistemi di background
 
